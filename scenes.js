@@ -182,22 +182,23 @@ function daySkyDome(){
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
   const g = c.getContext('2d');
   const grd = g.createLinearGradient(0,0,0,512);
-  grd.addColorStop(0.00,'#1a56b4');   // zenith
-  grd.addColorStop(0.17,'#2d74cd');
-  grd.addColorStop(0.33,'#559fdf');
-  grd.addColorStop(0.45,'#8ec6ea');
-  grd.addColorStop(0.52,'#bedbe8');   // horizon
-  grd.addColorStop(0.60,'#b9c6a8');
+  grd.addColorStop(0.00,'#11409a');   // zenith
+  grd.addColorStop(0.20,'#1f63bf');
+  grd.addColorStop(0.36,'#3b86d6');
+  grd.addColorStop(0.45,'#63a8e4');
+  grd.addColorStop(0.49,'#9ac9ec');
+  grd.addColorStop(0.515,'#d4e4e4');  // a narrow band of horizon haze
+  grd.addColorStop(0.56,'#bcc5a6');
   grd.addColorStop(1.00,'#6d7a56');   // below the skyline, hidden by the ground
   g.fillStyle = grd; g.fillRect(0,0,1024,512);
-  [['#ffd7a2',0.14,252],['#2f63c6',0.11,70],['#9ad6e8',0.08,195]].forEach(([col,a,y])=>{
+  [['#ffcf8e',0.2,258],['#2f63c6',0.12,60],['#9ad6e8',0.1,205],['#f6b9d0',0.07,238]].forEach(([col,a,y])=>{
     const w = g.createRadialGradient(512,y,0,512,y,640);
     w.addColorStop(0,col); w.addColorStop(1,'rgba(0,0,0,0)');
     g.globalAlpha = a; g.fillStyle = w; g.fillRect(0,0,1024,512);
   });
   g.globalAlpha = 1;
   for (let i=0;i<24;i++){
-    const cx = Math.random()*1024, cy = 50 + Math.random()*175, sc = 0.55 + Math.random()*0.85;
+    const cx = Math.random()*1024, cy = 40 + Math.random()*195, sc = 0.55 + Math.random()*0.85;
     const alpha = 0.52 - (cy/512)*0.4;
     for (let k=0;k<7;k++){
       const bx = cx + (Math.random()-0.5)*125*sc, by = cy + (Math.random()-0.5)*26*sc;
@@ -1661,7 +1662,7 @@ function buildPomo(v){
   s.background = vGradient([[0,'#1a56b4'],[0.5,'#6fb0e4'],[1,'#bedbe8']]);
   studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:1.95, sky:0x9fcdff, ground:0x7a6040,
              hemi:0.7, fillColor:0xcfe4ff, fillI:0.45, shadowSize:16, shadowFar:60});
-  v.target.set(-0.9,1.1,0.9); v.dist = 20; v.az = 0.40; v.elev = 0.26; v.swing = 0.16;
+  v.target.set(-0.9,1.1,0.9); v.dist = 21; v.az = 0.40; v.elev = 0.19; v.swing = 0.16;
   // a dome rather than fog: the ground then meets a clean skyline, with none of
   // the white haze band that a fogged horizon was leaving behind
   const dome = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24),
@@ -1733,8 +1734,8 @@ function buildPomo(v){
     }
     im.count = k; s.add(im); return im;
   }
-  clumps(new THREE.ConeGeometry(0.1, 0.17, 5), M.matte(0x5a6b34), 95, 7, 0.085, 0.42);
-  clumps(new THREE.ConeGeometry(0.035, 0.34, 3), M.matte(0x6d7c3c), 40, 4, 0.17, 0.3);
+  clumps(new THREE.ConeGeometry(0.15, 0.13, 6), M.matte(0x5f6e36), 110, 7, 0.065, 0.45);
+  clumps(new THREE.ConeGeometry(0.04, 0.3, 3),  M.matte(0x74813f), 38, 4, 0.15, 0.28);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
   const TRAY_X = -8.6, LIP_X = -7.3;
