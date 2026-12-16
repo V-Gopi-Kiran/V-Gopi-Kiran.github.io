@@ -1099,7 +1099,7 @@ function buildFold(v){
   s.background = vGradient([[0,'#161a24'],[0.55,'#222836'],[1,'#39404f']]);
   studio(s, {keyPos:[3,5,3], keyColor:0xffffff, keyI:1.55, sky:0xcddcf7, ground:0x262a33,
              hemi:0.42, fillColor:0xa8bfe8, fillI:0.38, shadowSize:4, shadowFar:20});
-  v.target.set(0,0.90,0.06); v.dist = 5.4; v.az = 0.1; v.elev = 0.44; v.swing = 0.38;
+  v.target.set(0.3,1.0,0.0); v.dist = 7.2; v.az = 0.16; v.elev = 0.38; v.swing = 0.26;
 
   /* bench */
   const TY = 0.52;
@@ -1266,13 +1266,13 @@ function buildFold(v){
     return g;
   }
 
-  humanoid(-3.5, -2.0,  0.55);
-  humanoid( 3.4, -2.3, -0.5);
-  quadruped(-2.1, -3.7,  0.3);
-  quadruped( 0.3, -4.2, -0.12);
-  quadruped( 2.3, -3.6, -0.35);
-  turtlebot(-3.9, -0.3,  0.7, true);
-  turtlebot( 3.9, -0.6, -0.8, false);
+  humanoid(-2.95, -1.75,  0.5);
+  humanoid( 3.15, -2.45, -0.5);
+  quadruped(-1.75, -3.15,  0.26);
+  quadruped( 0.35, -3.45, -0.1);
+  quadruped( 2.15, -3.05, -0.32);
+  turtlebot(-3.25, -0.15,  0.7, true);
+  turtlebot( 3.45, -0.85, -0.85, false);
 
   /* ---------------- overhead camera rig ---------------- */
   const railM = M.metal(0x7b8498, 0.35);
