@@ -1416,16 +1416,16 @@ function buildPomo(v){
   s.background = vGradient([[0,'#0e131c'],[0.5,'#192231'],[1,'#2b3545']]);
   studio(s, {keyPos:[-6,10,7], keyColor:0xffffff, keyI:1.85, sky:0xc3d6f5, ground:0x1d212b,
              hemi:0.45, fillColor:0x9db4de, fillI:0.42, shadowSize:11, shadowFar:40});
-  v.target.set(0.5,1.1,0.9); v.dist = 21.5; v.az = 0.46; v.elev = 0.40; v.swing = 0.26;
+  v.target.set(0,1.1,0.9); v.dist = 22; v.az = 0.40; v.elev = 0.42; v.swing = 0.16;
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x171b23));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
 
-  const BY = 1.0, LEN = 14, WIDE = 1.2;
+  const BY = 1.0, LEN = 13, WIDE = 1.2;
   const belt = conveyor(LEN, WIDE, BY, 5);
-  belt.group.position.x = -1.4;                 // belt runs from -8.4 to 5.6
+  belt.group.position.x = -1.1;                 // belt runs from -7.6 to 4.9
   s.add(belt.group);
-  const BELT_X1 = 5.6;
+  const BELT_X1 = 4.9;
 
   /* ---- the orchard this line sits in ---- */
   const soil = new THREE.Mesh(new THREE.PlaneGeometry(80,40), M.matte(0x2b2721));
@@ -1458,7 +1458,7 @@ function buildPomo(v){
     pomTree(-19 + i*5.3 + rnd(-1,1), -8.5 - r*4.8 + rnd(-1.2,1.2), r === 0);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
-  const TRAY_X = -9.4, LIP_X = -8.1;
+  const TRAY_X = -8.6, LIP_X = -7.3;
   const tray = new THREE.Group(); tray.position.set(TRAY_X, 0, 0); s.add(tray);
   const TILT = -0.16;                                   // tipped so fruit runs out at +x
   const trayM = M.metal(0x8b93a5, 0.35);
@@ -1488,7 +1488,7 @@ function buildPomo(v){
   }
 
   /* ---- camera tunnel: three Pi cameras in a light box ---- */
-  const TUNNEL_X = -5.2;
+  const TUNNEL_X = -5.0;
   const tun = new THREE.Group(); tun.position.x = TUNNEL_X; s.add(tun);
   const shellM = M.paint(0x2a3140, 0.45);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.1,2.0), shellM);
@@ -1526,9 +1526,9 @@ function buildPomo(v){
 
   /* ---- three solenoid stations ---- */
   const GRADES = [
-    {name:'Sun burn',        short:'SUN',    col:0xffa23d, x:-3.2},
+    {name:'Sun burn',        short:'SUN',    col:0xffa23d, x:-2.8},
     {name:'Bacteria blight', short:'BLIGHT', col:0xc07ce8, x:-0.7},
-    {name:'Semi ripe',       short:'SEMI',   col:0xffd166, x:1.8}
+    {name:'Semi ripe',       short:'SEMI',   col:0xffd166, x:1.4}
   ];
   const stations = GRADES.map(g=>{
     const grp = new THREE.Group(); grp.position.set(g.x, 0, 0); s.add(grp);
@@ -1561,8 +1561,8 @@ function buildPomo(v){
   /* ---- size grader: two diverging poles. Fruit rides the gap until it is
          wider than the fruit, so the small ones drop first and the big ones
          carry on to the far end. ---- */
-  const SX = 5.3, EX = 10.5, SY = BY + 0.19, EY = BY + 0.02;
-  const G0 = 0.414, G1 = 0.661;
+  const SX = 4.8, EX = 9.0, SY = BY + 0.19, EY = BY + 0.02;
+  const G0 = 0.4085, G1 = 0.6486;
   const gapAt  = x => G0 + (G1-G0)*clamp((x-SX)/(EX-SX), 0, 1);
   const railY  = x => SY + (EY-SY)*clamp((x-SX)/(EX-SX), 0, 1);
   const poleM  = M.metal(0xc2cad8, 0.22);
@@ -1586,21 +1586,21 @@ function buildPomo(v){
   });
 
   const SIZES = [
-    {name:'A1', col:0x74ecb0, x:6.5},
-    {name:'A2', col:0x6fb6ff, x:7.95},
-    {name:'A3', col:0xff9ec4, x:9.4}
+    {name:'A1', col:0x74ecb0, x:5.9},
+    {name:'A2', col:0x6fb6ff, x:7.1},
+    {name:'A3', col:0xff9ec4, x:8.3}
   ];
   const sizers = SIZES.map(g=>{
     const grp = new THREE.Group(); grp.position.set(g.x, 0, 0); s.add(grp);
-    grp.add(woodenCrate(g.col, 1.3, 0.72, 1.1));
+    grp.add(woodenCrate(g.col, 1.1, 0.72, 1.1));
     const lab = labelSprite(g.name, '#' + g.col.toString(16).padStart(6,'0'), 0.32);
     lab.position.set(0, 1.2, 0); grp.add(lab);
-    return {...g, grp, n:0, held:[], cx:g.x, cz:0, hw:0.5, hd:0.4, cy:0.1};
+    return {...g, grp, n:0, held:[], cx:g.x, cz:0, hw:0.4, hd:0.4, cy:0.1};
   });
 
   /* ---- someone working the near tree into the infeed tray ---- */
-  pomTree(-11.9, 1.5, true);
-  const picker = new THREE.Group(); picker.position.set(-10.3, 0, 1.3);
+  pomTree(-10.4, 0.6, true);
+  const picker = new THREE.Group(); picker.position.set(-9.3, 0, 1.6);
   picker.rotation.y = -0.4; s.add(picker);
   const skinM = M.matte(0xc08a62), shirtM = M.matte(0x44709e), legM = M.matte(0x2c3140);
   const strawM = M.matte(0xd3bd82);
