@@ -254,7 +254,13 @@ function frame(now){
   const dt = Math.min((now - last)/1000, 0.05);
   last = now;
 
+  // Wipe the whole canvas. three.js caches the clear colour, and some render
+  // paths leave GL's actual clear colour dirty (we saw it stuck at opaque
+  // white, which painted the entire page white and never recovered, because
+  // the cache thought it was already transparent). So force both in step.
   renderer.setScissorTest(false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.getContext().clearColor(0, 0, 0, 0);
   renderer.clear();
   renderer.setScissorTest(true);
 

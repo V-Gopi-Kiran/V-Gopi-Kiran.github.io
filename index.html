@@ -18,7 +18,7 @@
 <style>
 :root{--page:#05070b;--ink:#f2f6ff;--dim:#a9b7d4;--faint:#6b789a;--line:rgba(150,175,230,.18);--card:rgba(17,22,36,.6);--panel:#0c1017;--accent:#7fd8ff}
 *{box-sizing:border-box}
-html{background:var(--page);scroll-behavior:smooth}
+html{background:var(--page);scroll-behavior:smooth;scroll-snap-type:y proximity;scroll-padding-top:74px}
 body{margin:0;background:transparent;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
@@ -31,7 +31,7 @@ a{color:inherit}
 <canvas id="gl"></canvas>
 
 <style>
-#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;background:var(--page)}
 #shell{position:relative;z-index:1}
 .wrap{max-width:1500px;margin:0 auto;padding:0 32px}
 @media (max-width:760px){.wrap{padding:0 18px}}
@@ -97,10 +97,11 @@ a{color:inherit}
 
 <!-- ============================ CHAPTERS ============================ -->
 <style>
-.chapter{padding:60px 0 110px}
-.chapter .wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:44px;align-items:start}
+.chapter{padding:34px 0;scroll-snap-align:center}
+.chapter .wrap{display:grid;grid-template-columns:1.62fr 1fr;gap:34px;align-items:stretch}
+.chapter:nth-of-type(even) .wrap{grid-template-columns:1fr 1.62fr}
 .chapter:nth-of-type(even) .stage{order:2}
-.stage{position:sticky;top:86px;align-self:start;height:min(84vh,800px);border-radius:26px;overflow:hidden;background:rgba(255,255,255,.012)}
+.stage{position:relative;height:min(80vh,760px);border-radius:26px;overflow:hidden;background:rgba(255,255,255,.012)}
 .stage .mask{position:absolute;inset:0;border-radius:26px;pointer-events:none;box-shadow:0 0 0 600px var(--page),inset 0 0 0 1px rgba(160,190,240,.14)}
 .stage .grab{position:absolute;inset:0;cursor:grab;touch-action:pan-y}
 .stage .grab:active{cursor:grabbing}
@@ -127,7 +128,10 @@ a{color:inherit}
 .ret span{position:absolute;top:-19px;left:0;font-size:9px;color:var(--a);white-space:nowrap}
 .ret.on{opacity:1}
 /* copy column */
-.copy{padding:30px 32px 34px;background:var(--panel);border:1px solid var(--line);border-radius:22px;position:relative;z-index:2}
+.copy{height:min(80vh,760px);overflow-y:auto;padding:28px 28px 30px;background:var(--panel);border:1px solid var(--line);border-radius:22px;position:relative;z-index:2;scrollbar-width:thin;scrollbar-color:rgba(150,175,230,.25) transparent}
+.copy::-webkit-scrollbar{width:6px}
+.copy::-webkit-scrollbar-thumb{background:rgba(150,175,230,.25);border-radius:3px}
+.copy::-webkit-scrollbar-track{background:transparent}
 .copy .num{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:2.4px;color:var(--a);text-transform:uppercase;margin-bottom:16px}
 .copy h2{font-size:clamp(28px,4vw,46px);line-height:1.04;letter-spacing:-1.4px;margin:0 0 6px}
 .copy .role{font-size:15.5px;color:var(--ink);opacity:.92}
@@ -141,12 +145,12 @@ a{color:inherit}
 .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
 .reveal.in{opacity:1;transform:none}
 @media (max-width:980px){
-  .chapter{padding:30px 0 70px}
-  .chapter .wrap{grid-template-columns:1fr;gap:22px}
+  html{scroll-snap-type:none}
+  .chapter{padding:24px 0 48px;scroll-snap-align:none}
+  .chapter .wrap,.chapter:nth-of-type(even) .wrap{grid-template-columns:1fr;gap:18px}
   .chapter:nth-of-type(even) .stage{order:0}
-  /* not sticky when stacked: the copy would scroll straight over the scene */
-  .stage{position:static;height:44vh;min-height:280px;margin-bottom:4px}
-  .copy{padding:22px 20px 26px}
+  .stage{height:46vh;min-height:290px}
+  .copy{height:auto;overflow:visible;padding:22px 20px 26px}
 }
 </style>
 
@@ -170,11 +174,11 @@ a{color:inherit}
       <div class="when">~2 years · Bangalore, India</div>
       <p>Electric ground vehicles that have to hold a line between two rows of vines, in dust, on a slope, with GPS that comes and goes. The interesting part was never the demo — it was the hundredth row.</p>
       <ul class="pts">
-        <li>Built the autonomy stack in ROS 2: Nav2 planning with Dijkstra and A*, go-through-poses and waypoint following, EKF localisation fusing wheel odometry, IMU and GNSS.</li>
-        <li>Wrote stereo vision from scratch — intrinsic and extrinsic calibration of monocular RTSP cameras, then triangulation — and also ran ZED X and ZED 2i stacks on Jetson.</li>
-        <li>Deployed YOLOv8 on Jetson Nano and a Mask R-CNN pipeline for grape growth monitoring, within the thermal and memory budget of the board.</li>
+        <li>Autonomy stack in ROS 2: Nav2 planning (Dijkstra, A*), waypoint following, EKF localisation fusing wheel odometry, IMU and GNSS.</li>
+        <li>Stereo vision from scratch: calibrating monocular RTSP cameras, then triangulation. Also ran ZED X and ZED 2i on Jetson.</li>
+        <li>YOLOv8 on Jetson Nano and a Mask R-CNN pipeline for grape growth monitoring, inside the board's thermal and memory budget.</li>
         <li>Tuned PID control across skid-steer and Ackermann platforms — the same stack, two very different vehicles.</li>
-        <li>Everything validated in Gazebo Classic, Gazebo Ignition and Isaac Sim before it touched a field.</li>
+        <li>Validated in Gazebo Classic, Ignition and Isaac Sim before it touched a field.</li>
       </ul>
       <div class="chips"><div class="chip">ROS 2</div><div class="chip">Nav2</div><div class="chip">EKF</div><div class="chip">YOLOv8</div><div class="chip">Mask R-CNN</div><div class="chip">Stereo vision</div><div class="chip">Jetson</div><div class="chip">Isaac Sim</div></div>
     </div>
@@ -204,7 +208,7 @@ a{color:inherit}
       <ul class="pts">
         <li>Person-following algorithms for drones flying live search-and-rescue patterns.</li>
         <li>Thermal camera perception — detection when a normal camera gives you nothing but canopy.</li>
-        <li>PX4-based geolocation: turning a detection in the image plane into a position on the ground, using attitude, altitude and camera model.</li>
+        <li>PX4-based geolocation: turning a detection in the image plane into a position on the ground.</li>
         <li>Validated the full loop in Gazebo before anything flew.</li>
       </ul>
       <div class="chips"><div class="chip">PX4</div><div class="chip">Thermal imaging</div><div class="chip">Geolocation</div><div class="chip">Tracking</div><div class="chip">Gazebo</div></div>
@@ -233,7 +237,7 @@ a{color:inherit}
       <p>Two cheap arms, one tea towel. Cloth has no fixed shape, so there is nothing to pose-estimate and nothing to grab twice the same way — which is exactly why it exposes what a vision-language-action policy has actually learned versus memorised.</p>
       <ul class="pts">
         <li>Evaluating state-of-the-art VLA models for where they hold up in the real world and where they quietly fall apart.</li>
-        <li>Hands-on with two SO-101 arms through Hugging Face LeRobot: teleoperated demonstrations, dataset collection, training, replay.</li>
+        <li>Two SO-101 arms through Hugging Face LeRobot: teleoperated demos, dataset collection, training, replay.</li>
         <li>Working inside ACT and SmolVLA, including the flow-matching and diffusion machinery underneath.</li>
         <li>Benchmark task: fold a tea towel. Deformable, unforgiving, and honest about failure.</li>
       </ul>
@@ -262,7 +266,7 @@ a{color:inherit}
       <div class="when">From Feb 2027 · Harderwijk, Netherlands</div>
       <p>A SCARA test cell running on ctrlX, and a proposal of my own: colour-grade pointed peppers with a VLA policy instead of a hand-tuned threshold, and find out what an industrial controller does to a model that was trained in a lab.</p>
       <ul class="pts">
-        <li>Joining the Robotics 2.0 control platform team, working on the SCARA test cell.</li>
+        <li>Joining the Robotics 2.0 control platform team on the SCARA test cell.</li>
         <li>My own internship proposal: VLA-based pepper colour grading, bringing the Twente manipulation work onto industrial hardware.</li>
         <li>Focus on the robotics, control, vision, navigation and behaviour-tree side of the platform.</li>
         <li>16 weeks full-time, with the intention of carrying on afterwards.</li>
@@ -292,8 +296,8 @@ a{color:inherit}
       <div class="when">Patent filed · three publications</div>
       <p>Fruit enters a lit tunnel, three Raspberry Pi cameras see it from three angles at once, and a model decides its grade before it has travelled a metre. Three solenoids downstream do the only thing that actually matters to a packhouse: put it in the right crate.</p>
       <ul class="pts">
-        <li>Three synchronised Pi cameras in a controlled light box, so a fruit is classified from every side rather than from one lucky view.</li>
-        <li>Classical features — HOG, LBP and Gabor — fused with a transformer-augmented deep model, because the classical half is what survives on a Pi.</li>
+        <li>Three synchronised Pi cameras in a light box, so fruit is classified from every side, not one lucky view.</li>
+        <li>HOG, LBP and Gabor features fused with a transformer-augmented model — the classical half is what survives on a Pi.</li>
         <li>Three solenoid pushers, one per grade, firing on a timing offset from the camera trigger.</li>
         <li>Patent filed (202541015180); the work produced three publications.</li>
       </ul>

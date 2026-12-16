@@ -129,8 +129,8 @@ function buildVineyard(v){
 
   /* ---- the vineyard scrolls past a stationary vehicle ---- */
   const world = new THREE.Group(); s.add(world);
-  const ROWS = [-4.3, 4.3, -12.4, 12.4];
-  const N = 15, SPACING = 2.7, SPAN = N*SPACING;
+  const ROWS = [-4.3, 4.3, -12.4, 12.4, -20.5, 20.5];
+  const N = 24, SPACING = 2.8, SPAN = N*SPACING;
   const postM = M.matte(0x4a3a2b), wireM = M.metal(0x6c7484, 0.4);
   const leafM = new THREE.MeshStandardMaterial({color:0x4e6b2f, roughness:0.92, flatShading:true, envMap:ENVMAP, envMapIntensity:0.2});
   const leafM2= new THREE.MeshStandardMaterial({color:0x5f7d37, roughness:0.92, flatShading:true, envMap:ENVMAP, envMapIntensity:0.2});
@@ -213,9 +213,17 @@ function buildVineyard(v){
   const tyreM = M.rubber(0x191c23);
 
   /* ---- towed sprayer trailer ---- */
-  const trailer = new THREE.Group(); trailer.position.set(0, 0, 3.4); s.add(trailer);
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,1.5), M.metal(0x7b8498,0.4));
-  bar.position.set(0, 0.55, -1.0); trailer.add(bar);
+  // hitch is at ugv z=-0.7 + 1.6 = world 0.9; trailer frame starts at world 2.05,
+  // so the drawbar has to span exactly that gap or the rig looks uncoupled
+  const trailer = new THREE.Group(); trailer.position.set(0, 0, 3.0); s.add(trailer);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.13,0.13,1.2), M.metal(0x7b8498,0.4));
+  bar.position.set(0, 0.55, -1.53); bar.castShadow = true; trailer.add(bar);
+  const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.3,0.1), M.metal(0x5d6477,0.45));
+  tongue.position.set(0, 0.52, -2.09); trailer.add(tongue);
+  const coupler = new THREE.Mesh(new THREE.TorusGeometry(0.1,0.035,8,16), M.metal(0xb6bdcc,0.3));
+  coupler.rotation.y = Math.PI/2; coupler.position.set(0, 0.55, -2.12); trailer.add(coupler);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.22,8), M.metal(0xd4dae6,0.2));
+  pin.position.set(0, 0.62, -2.12); trailer.add(pin);
   const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.22,1.9), M.paint(0x3a4150,0.5));
   frame.position.y = 0.66; frame.castShadow = true; trailer.add(frame);
   // the chemical tank now rides on the trailer
@@ -429,7 +437,10 @@ function buildDrone(v){
 
   /* the missing person */
   const person = new THREE.Group(); person.scale.setScalar(1.6); s.add(person);
-  const skinM = M.plastic(0xe0b38d, 0.75), coatM = M.plastic(0xd94f3d, 0.8), legM = M.plastic(0x2f3a52, 0.85);
+  const skinM = M.plastic(0xe8bb93, 0.75);
+  const coatM = new THREE.MeshStandardMaterial({color:0xff7a12, roughness:0.62, metalness:0.0,
+    emissive:0xff4a00, emissiveIntensity:0.22, envMap:ENVMAP, envMapIntensity:0.3});
+  const legM = M.plastic(0x23304d, 0.85);
   const torsoGeo = THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.22,0.5,4,8)
                                          : new THREE.CylinderGeometry(0.22,0.22,0.74,10);
   const torso = new THREE.Mesh(torsoGeo, coatM);
@@ -1183,7 +1194,7 @@ function buildPomo(v){
   s.background = vGradient([[0,'#0e131c'],[0.5,'#192231'],[1,'#2b3545']]);
   studio(s, {keyPos:[-6,10,7], keyColor:0xffffff, keyI:1.85, sky:0xc3d6f5, ground:0x1d212b,
              hemi:0.45, fillColor:0x9db4de, fillI:0.42, shadowSize:11, shadowFar:40});
-  v.target.set(0.4,1.1,0.9); v.dist = 16.0; v.az = 0.5; v.elev = 0.42; v.swing = 0.34;
+  v.target.set(-0.4,1.1,0.9); v.dist = 17.5; v.az = 0.46; v.elev = 0.42; v.swing = 0.30;
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x171b23));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
@@ -1191,6 +1202,36 @@ function buildPomo(v){
   const BY = 1.0, LEN = 16, WIDE = 1.2;
   const belt = conveyor(LEN, WIDE, BY, 5);
   s.add(belt.group);
+
+  /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
+  const TRAY_X = -9.4, LIP_X = -8.1;
+  const tray = new THREE.Group(); tray.position.set(TRAY_X, 0, 0); s.add(tray);
+  const TILT = -0.16;                                   // tipped so fruit runs out at +x
+  const trayM = M.metal(0x8b93a5, 0.35);
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(2.7,0.09,1.7), trayM);
+  bed.position.set(0, BY+0.62, 0); bed.rotation.z = TILT;
+  bed.receiveShadow = true; bed.castShadow = true; tray.add(bed);
+  [-1,1].forEach(sg=>{
+    const w = new THREE.Mesh(new THREE.BoxGeometry(2.7,0.36,0.07), trayM);
+    w.position.set(0, BY+0.79, sg*0.85); w.rotation.z = TILT; tray.add(w);
+  });
+  const backW = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.55,1.7), trayM);
+  backW.position.set(-1.33, BY+0.95, 0); tray.add(backW);
+  [[-0.95,0.72],[-0.95,-0.72],[0.95,0.72],[0.95,-0.72]].forEach(([lx,lz])=>{
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, BY+0.55, 0.1), M.metal(0x4b5365,0.5));
+    leg.position.set(lx, (BY+0.55)/2, lz); leg.castShadow = true; tray.add(leg);
+  });
+  // the heap waiting to be graded
+  const heap = [];
+  for (let i=0;i<9;i++){
+    const col = i % 3, row = (i/3)|0;
+    const fx = -0.95 + col*0.52;
+    const pg = pomegranate();
+    pg.scale.setScalar(rnd(0.9,1.04));
+    pg.position.set(fx, BY + 0.62 - Math.sin(-TILT)*fx + 0.33, -0.5 + row*0.5 + rnd(-0.05,0.05));
+    pg.rotation.set(rnd(0,6), rnd(0,6), rnd(0,6));
+    tray.add(pg); heap.push(pg);
+  }
 
   /* ---- camera tunnel: three Pi cameras in a light box ---- */
   const TUNNEL_X = -5.2;
@@ -1290,13 +1331,22 @@ function buildPomo(v){
       spawnT = 0; nextIn = rnd(0.9,1.5)/Math.max(0.35, rate);
       const f = fruit.find(o=> o.state==='idle');
       if (f){
-        f.x = -LEN/2 - 0.4; f.z = rnd(-0.22,0.22); f.y = BY + 0.36;
-        f.vz = 0; f.vy = 0; f.grade = null; f.state = 'belt'; f.mesh.visible = true;
+        f.x = LIP_X; f.z = rnd(-0.2,0.2); f.y = BY + 0.74;
+        f.vz = 0; f.vy = 0; f.grade = null; f.state = 'drop'; f.mesh.visible = true;
       }
     }
 
     let flashing = false;
     for (const f of fruit){
+      if (f.state === 'drop'){                 // rolling off the tray lip onto the belt
+        f.vy -= 9.0*dt;
+        f.y += f.vy*dt;
+        f.x += rate*1.6*dt;
+        f.mesh.rotation.z -= dt*4;
+        if (f.y <= BY + 0.36){ f.y = BY + 0.36; f.vy = 0; f.state = 'belt'; }
+        f.mesh.position.set(f.x, f.y, f.z);
+        continue;
+      }
       if (f.state === 'belt'){
         f.x += rate*2*dt;
         f.mesh.rotation.z -= rate*2*dt/0.27;
@@ -1336,6 +1386,7 @@ function buildPomo(v){
         }
       }
       if (f.state === 'belt' || f.state === 'pushed') f.mesh.position.set(f.x, f.y, f.z);
+      if (f.state === 'drop') f.mesh.position.set(f.x, f.y, f.z);
       if (f.label){
         f.label.age += dt;
         f.label.spr.position.set(f.x, f.y + 0.5 + f.label.age*0.2, f.z);
@@ -1352,6 +1403,7 @@ function buildPomo(v){
       st.pad.position.z = -0.42 + ext;
     }
 
+    heap.forEach((pg,i)=>{ pg.rotation.y += dt*0.12*(i%2?1:-1); });
     flashPlane.material.opacity = damp(flashPlane.material.opacity, flashing ? 0.55 : 0, 9, dt);
     insideLight.material.emissiveIntensity = flashing ? 5 : 1.2;
     tunLamp.intensity = flashing ? 3 : 0.9;
