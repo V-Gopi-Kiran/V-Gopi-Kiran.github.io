@@ -629,7 +629,7 @@ function buildDrone(v){
 
   /* two burning sites in the distance, so the sweep reads as a real callout */
   const fires = [];
-  [[-22, -19], [3, -24]].forEach(([fx, fz])=>{
+  [[-19, -16], [1, -21]].forEach(([fx, fz])=>{
     const grp = new THREE.Group();
     grp.position.set(fx, heightAt(fx, fz), fz); s.add(grp);
     const scorch = new THREE.Mesh(new THREE.CircleGeometry(3.6, 20),
@@ -639,8 +639,8 @@ function buildDrone(v){
     for (let i=0;i<4;i++){
       const h = 4.6 - i*0.7;
       const fl = new THREE.Mesh(new THREE.ConeGeometry(1.45 - i*0.22, h, 7),
-        new THREE.MeshBasicMaterial({color: i%2 ? 0xff6a12 : 0xffc24a,
-          transparent:true, opacity:0.85, depthWrite:false}));
+        new THREE.MeshBasicMaterial({color: i%2 ? 0xff4208 : 0xffaa1c,
+          transparent:true, opacity:0.95, depthWrite:false, fog:false}));
       fl.position.set(rnd(-0.8,0.8), h/2 + 0.1, rnd(-0.8,0.8));
       grp.add(fl); flames.push({m:fl, h});
     }
@@ -731,7 +731,7 @@ function buildDrone(v){
       f.flames.forEach((fl,i)=>{
         fl.m.scale.set(0.85 + Math.sin(t*(6+i*2)+f.seed+i)*0.18,
                        0.8 + Math.sin(t*(8+i)+f.seed)*0.3, 1);
-        fl.m.material.opacity = 0.6 + Math.sin(t*(9+i*1.7)+i)*0.22;
+        fl.m.material.opacity = 0.78 + Math.sin(t*(9+i*1.7)+i)*0.2;
       });
       f.glow.intensity = 1.7 + Math.sin(t*7 + f.seed)*0.7;
       const arr = f.sg.attributes.position.array;
