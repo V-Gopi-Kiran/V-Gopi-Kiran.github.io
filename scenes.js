@@ -731,8 +731,9 @@ function buildDrone(v){
   {
     const camp = new THREE.Group();
     const cx = -4.6, cz = 6.2;
-    camp.position.set(cx, heightAt(cx, cz), cz); camp.rotation.y = 0.5;
-    camp.scale.setScalar(1.7); s.add(camp);
+    // ridge pointed at the camera, so the gable end gives it away as a tent
+    camp.position.set(cx, heightAt(cx, cz), cz); camp.rotation.y = -1.12;
+    camp.scale.setScalar(1.5); s.add(camp);
     const ridge = 1.3, half = 0.82, len = 1.15;
     const slope = Math.hypot(half, ridge), lean = Math.atan2(ridge, half);
     const flyA = M.matte(0xd1430d), flyB = M.matte(0xa83308);
