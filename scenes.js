@@ -731,10 +731,11 @@ function buildDrone(v){
   {
     const camp = new THREE.Group();
     const cx = -4.6, cz = 6.2;
-    camp.position.set(cx, heightAt(cx, cz), cz); camp.rotation.y = 0.5; s.add(camp);
-    const ridge = 1.05, half = 0.95, len = 1.5;
+    camp.position.set(cx, heightAt(cx, cz), cz); camp.rotation.y = 0.5;
+    camp.scale.setScalar(1.7); s.add(camp);
+    const ridge = 1.3, half = 0.82, len = 1.15;
     const slope = Math.hypot(half, ridge), lean = Math.atan2(ridge, half);
-    const flyA = M.matte(0xe2582c), flyB = M.matte(0xc8431f);
+    const flyA = M.matte(0xd1430d), flyB = M.matte(0xa83308);
     [[1, lean, flyA], [-1, Math.PI - lean, flyB]].forEach(([sg, rot, mat])=>{
       const panel = new THREE.Mesh(new THREE.BoxGeometry(len*2, 0.025, slope), mat);
       panel.position.set(0, ridge/2, sg*half/2);
@@ -746,7 +747,7 @@ function buildDrone(v){
     triG.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
       0, 0, -half,  0, 0, half,  0, ridge, 0 ]), 3));
     triG.computeVertexNormals();
-    const triM = new THREE.MeshStandardMaterial({color:0x8e3a1c, roughness:0.9,
+    const triM = new THREE.MeshStandardMaterial({color:0x7a2d10, roughness:0.9,
                                                  side:THREE.DoubleSide});
     [-1,1].forEach(sg=>{
       const end = new THREE.Mesh(triG, triM);
@@ -1040,7 +1041,7 @@ function buildFold(v){
   const rest = [], P = [];
   for (let j=0;j<N;j++) for (let i=0;i<N;i++){
     const x = XL + (i/(N-1))*W, z = ZN + (j/(N-1))*D, y = TY + 0.004;
-    P.push({x,y,z,px:x,py:y,pz:z,pin:null});
+    P.push({x,y,z,px:x,py:y,pz:z,pin:null,i,j,lay:0});
     rest.push(x,y,z);
   }
   const idx = (i,j)=> j*N+i;
@@ -1073,7 +1074,7 @@ function buildFold(v){
      its own. Heights are clustered first, so neighbours on the SAME layer come
      out with the same answer and the sheet is never pushed into corrugations.
      This only chooses a floor; it never moves a particle directly. */
-  const CELL = 0.085, THICK = 0.016, SAME = 0.013;
+  const CELL = 0.085, THICK = 0.016;
   const bins = new Map();
   let layerT = 0;
   function assignLayers(){
@@ -1090,7 +1091,10 @@ function buildFold(v){
       a.sort((u,w)=> u.y - w.y);
       let rank = 0;
       for (let i=1;i<a.length;i++){
-        if (a[i].y - a[i-1].y > SAME) rank++;   // a genuine step up to a new layer
+        // neighbours in the weave are the same layer however their heights sit;
+        // anything else sharing this spot has been folded over on top of it
+        const far = Math.abs(a[i].i - a[i-1].i) + Math.abs(a[i].j - a[i-1].j) > 2;
+        if (far) rank++;
         a[i].lay = rank;
       }
     }
@@ -1127,8 +1131,7 @@ function buildFold(v){
         p.z = clamp(p.z, BZ0, BZ1);
       }
     }
-    layerT += dt;
-    if (layerT > 0.2){ layerT = 0; assignLayers(); }
+    assignLayers();      // cheap, and the floors must react the instant a fold lands
     const arr = cGeo.attributes.position.array;
     for (let i=0;i<P.length;i++){ arr[i*3]=P[i].x; arr[i*3+1]=P[i].y; arr[i*3+2]=P[i].z; }
     cGeo.attributes.position.needsUpdate = true;
@@ -1551,10 +1554,10 @@ function pomegranate(){
 function buildPomo(v){
   const s = v.scene;
   s.background = daySky();
-  studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:2.5, sky:0x9fcdff, ground:0x6d5a42,
-             hemi:0.85, fillColor:0xcfe4ff, fillI:0.5, shadowSize:16, shadowFar:60});
+  studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:2.15, sky:0x9fcdff, ground:0x6d5a42,
+             hemi:0.7, fillColor:0xcfe4ff, fillI:0.45, shadowSize:16, shadowFar:60});
   v.target.set(0,1.1,0.9); v.dist = 23; v.az = 0.40; v.elev = 0.26; v.swing = 0.16;
-  s.fog = new THREE.Fog(0xd0e4f5, 42, 118);
+  s.fog = new THREE.Fog(0xe2eef7, 45, 125);
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x4b3b2b));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
@@ -1606,7 +1609,7 @@ function buildPomo(v){
     const d = new THREE.Object3D();
     let k = 0;
     for (let i=0; i<count*5 && k<count; i++){
-      const x = rnd(-30,28), z = rnd(-28,6.5);
+      const x = rnd(-30,28), z = rnd(-28,11);
       if (!clearOf(x,z)) continue;
       d.position.set(x, sy, z);
       d.rotation.set(rnd(-0.12,0.12), rnd(0,6), rnd(-0.12,0.12));
@@ -1615,8 +1618,8 @@ function buildPomo(v){
     }
     im.count = k; s.add(im); return im;
   }
-  scatter(new THREE.ConeGeometry(0.07, 0.22, 4), M.matte(0x47632d), 440, 0.11);
-  scatter(new THREE.ConeGeometry(0.032, 0.42, 3), M.matte(0x5e7c37), 160, 0.21);
+  scatter(new THREE.ConeGeometry(0.07, 0.22, 4), M.matte(0x2f4a1c), 520, 0.11);
+  scatter(new THREE.ConeGeometry(0.032, 0.42, 3), M.matte(0x44632a), 190, 0.21);
   scatter(new THREE.DodecahedronGeometry(0.085,0), M.matte(0x6a5a46), 110, 0.055);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
