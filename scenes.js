@@ -1193,7 +1193,7 @@ function buildFold(v){
   });
 
   /* ---------------- the room it all stands in ---------------- */
-  const RW = 13, RD = 12, RH = 3.0;
+  const RW = 13, RD = 12, RH = 3.3;
   const wallM = M.plastic(0xa9aba4, 0.92), dadoM = M.plastic(0x46505e, 0.85);
   function wall(w, x, z, ry){
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), wallM);
