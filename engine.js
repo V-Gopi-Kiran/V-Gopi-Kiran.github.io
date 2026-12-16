@@ -319,70 +319,80 @@ function initChrome(){
   initSectionSnap();
 }
 
-/* One wheel gesture = one section, however hard you flick.
-   The previous version only locked for 600ms, so a long trackpad flick kept
-   firing wheel events after the lock expired and skipped several sections.
-   Now the lock is re-armed by every event in the gesture, so only the FIRST
-   event of a new gesture moves the page, and the glide is a hand-rolled
-   eased animation rather than the browser's abrupt smooth-scroll. */
+/* One flick = exactly one section, and it has to feel immediate.
+
+   Two things were wrong before. The glide was 950ms on an ease that starts
+   slow, so the page sat still for a moment after every scroll — that was the
+   lag. And the "same gesture" window was 160ms, but trackpad momentum thins
+   out as it decays, so a long flick's tail would open a gap wider than that
+   and buy itself a second section.
+
+   Now: a short glide on an ease that moves at once, and the wheel is ours for
+   the whole of the glide plus a settle afterwards. Every wheel event is
+   swallowed while locked, so no amount of scrolling can skip past a section. */
 function initSectionSnap(){
   const sections = [...document.querySelectorAll('#hero, .chapter')];
   if (!sections.length) return;
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const GLIDE = 950;            // ms, deliberately unhurried
-  let lastWheel = 0, gliding = false, raf = 0;
+  const GLIDE  = 460;   // ms of travel — short enough to read as a response
+  const SETTLE = 140;   // ms after landing, to eat the tail of the same flick
+  const QUIET  = 240;   // a gap this long means they let go and flicked again
+  let lastWheel = 0, freeAt = 0, raf = 0;
 
+  const centreOf = el => {
+    const r = el.getBoundingClientRect();
+    return Math.round(scrollY + r.top + r.height/2 - innerHeight/2);
+  };
   const currentIndex = ()=>{
-    const mid = innerHeight / 2;
     let best = 0, bestD = Infinity;
     sections.forEach((sec,i)=>{
-      const r = sec.getBoundingClientRect();
-      const d = Math.abs(r.top + r.height/2 - mid);
+      const d = Math.abs(centreOf(sec) - scrollY);
       if (d < bestD){ bestD = d; best = i; }
     });
     return best;
   };
 
   function glideTo(el){
-    const r = el.getBoundingClientRect();
-    const target = Math.round(scrollY + r.top + r.height/2 - innerHeight/2);
-    const from = scrollY, dist = target - from;
-    if (!dist) return;
-    if (reduce){ scrollTo(0, target); return; }
-    gliding = true;
+    const from = scrollY, dist = centreOf(el) - from;
+    if (!dist){ freeAt = performance.now(); return; }
+    if (reduce){ scrollTo(0, from + dist); freeAt = performance.now() + SETTLE; return; }
     root.style.scrollSnapType = 'none';     // don't let CSS snap fight the glide
+    freeAt = Infinity;                      // locked until this lands
     const t0 = performance.now();
     cancelAnimationFrame(raf);
     const step = (now)=>{
       const p = Math.min(1, (now - t0) / GLIDE);
-      const e = p < 0.5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3)/2;   // easeInOutCubic
+      const e = 1 - Math.pow(1 - p, 3);     // easeOutCubic: off the mark at once
       scrollTo(0, from + dist*e);
       if (p < 1) raf = requestAnimationFrame(step);
-      else { root.style.scrollSnapType = ''; gliding = false; }
+      else { root.style.scrollSnapType = ''; freeAt = performance.now() + SETTLE; }
     };
     raf = requestAnimationFrame(step);
   }
 
   addEventListener('wheel', e=>{
-    if (innerWidth <= 980) return;            // stacked layout scrolls normally
-    if (e.ctrlKey) return;                    // pinch-zoom
+    if (innerWidth <= 980) return;          // stacked layout scrolls normally
+    if (e.ctrlKey) return;                  // pinch-zoom
     if (e.target.closest){
       if (e.target.closest('#pubs, #more, footer')) return;
       const panel = e.target.closest('.copy');
       if (panel && panel.scrollHeight > panel.clientHeight + 2) return;
     }
+    // below the last chapter the page is ordinary reading, so leave it alone
+    if (scrollY > centreOf(sections[sections.length-1]) + innerHeight*0.6) return;
+
     const dir = Math.sign(e.deltaY);
     if (!dir) return;
-
-    const now = performance.now();
-    const sameGesture = now - lastWheel < 160;   // momentum from the same flick
-    lastWheel = now;
-    if (gliding || sameGesture){ e.preventDefault(); return; }
-
     const next = currentIndex() + dir;
     if (next < 0 || next >= sections.length) return;   // hand back at the ends
-    e.preventDefault();
+
+    e.preventDefault();                     // from here the wheel belongs to us
+    const now = performance.now();
+    const gap = now - lastWheel;
+    lastWheel = now;
+    if (now < freeAt) return;               // mid-glide, or settling after one
+    if (gap < QUIET) return;                // same flick, still running
     glideTo(sections[next]);
   }, {passive:false});
 }

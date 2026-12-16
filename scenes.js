@@ -264,9 +264,9 @@ function buildVineyard(v){
   /* ---- the vehicle ---- */
   const ugv = new THREE.Group(); ugv.position.set(0,0,-0.7); s.add(ugv);
   const bodyM = M.paint(0xe0a21f, 0.42), darkM = M.paint(0x24282f, 0.5);
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.52, 2.9), bodyM);
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.52, 2.9), bodyM);
   chassis.position.y = 0.72; chassis.castShadow = true; ugv.add(chassis);
-  const belly = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.3, 2.5), darkM);
+  const belly = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 2.5), darkM);
   belly.position.y = 0.46; ugv.add(belly);
   const batt = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 1.5), darkM);
   batt.position.set(0, 1.12, 0.25); batt.castShadow = true; ugv.add(batt);
@@ -357,7 +357,8 @@ function buildVineyard(v){
   const hubG  = new THREE.CylinderGeometry(0.2,0.2,0.4,12);
   const rimG  = new THREE.CylinderGeometry(0.27,0.27,0.3,14);
   const hubM  = M.metal(0xc3cada,0.3), rimM = M.paint(0xe0a21f,0.5);
-  [[-1.0,1.0],[1.0,1.0],[-1.0,-0.95],[1.0,-0.95]].forEach(([x,z])=>{
+  const WHEEL_X = 1.04;
+  [[-WHEEL_X,1.0],[WHEEL_X,1.0],[-WHEEL_X,-0.95],[WHEEL_X,-0.95]].forEach(([x,z])=>{
     const w = new THREE.Group();
     const carcass = new THREE.Mesh(tyreG, tyreM);
     carcass.rotation.z = Math.PI/2; carcass.castShadow = true; w.add(carcass);
@@ -374,6 +375,25 @@ function buildVineyard(v){
     const hub = new THREE.Mesh(hubG, hubM);  hub.rotation.z = Math.PI/2; w.add(hub);
     w.position.set(x,0.47,z);
     ugv.add(w); wheels.push(w);
+
+    // arch over the top of the wheel, plus a stub of body out to meet it, so
+    // the tyre turns inside a cutout instead of inside the chassis
+    const arch = new THREE.Group();
+    arch.position.set(x, 0.47, z);
+    const AR = 0.63, SEG = 11;
+    for (let i=0;i<SEG;i++){
+      const a = Math.PI*0.07 + (i/(SEG-1))*Math.PI*0.86;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.07, 0.21), bodyM);
+      seg.position.set(0, Math.sin(a)*AR, Math.cos(a)*AR);
+      seg.rotation.x = Math.PI/2 - a;
+      seg.castShadow = true;
+      arch.add(seg);
+    }
+    const liner = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.46, 1.26),
+                                 M.paint(0x24282f, 0.5));          // inner wall of the arch
+    liner.position.set(x > 0 ? -0.26 : 0.26, 0.78, z);
+    ugv.add(liner);
+    ugv.add(arch);
   });
 
   /* ---- spray particles ---- */
@@ -918,6 +938,29 @@ function buildFold(v){
     envMap:ENVMAP, envMapIntensity:0.18}));
   cloth.castShadow = true; cloth.receiveShadow = true; s.add(cloth);
 
+  /* Cloth has thickness. Bin the particles by where they sit on the bench and
+     push anything sharing a bin up off whatever is under it, so a folded layer
+     rests ON the layer below instead of inside it. */
+  const CELL = 0.075, THICK = 0.017;
+  const bins = new Map();
+  function stackLayers(){
+    bins.clear();
+    for (const p of P){
+      const key = Math.floor(p.x/CELL) + ',' + Math.floor(p.z/CELL);
+      let a = bins.get(key);
+      if (!a){ a = []; bins.set(key, a); }
+      a.push(p);
+    }
+    for (const a of bins.values()){
+      if (a.length < 2) continue;
+      a.sort((u,w)=> u.y - w.y);
+      for (let i=1;i<a.length;i++){
+        const need = a[i-1].y + THICK;
+        if (a[i].y < need && !a[i].pin){ a[i].y = need; a[i].py = need; }
+      }
+    }
+  }
+
   function simulate(dt){
     const g = -8.6, dmp = 0.992, h2 = dt*dt;
     for (const p of P){
@@ -948,6 +991,7 @@ function buildFold(v){
         p.z = clamp(p.z, BZ0, BZ1);
       }
     }
+    stackLayers();
     const arr = cGeo.attributes.position.array;
     for (let i=0;i<P.length;i++){ arr[i*3]=P[i].x; arr[i*3+1]=P[i].y; arr[i*3+2]=P[i].z; }
     cGeo.attributes.position.needsUpdate = true;
@@ -1372,14 +1416,46 @@ function buildPomo(v){
   s.background = vGradient([[0,'#0e131c'],[0.5,'#192231'],[1,'#2b3545']]);
   studio(s, {keyPos:[-6,10,7], keyColor:0xffffff, keyI:1.85, sky:0xc3d6f5, ground:0x1d212b,
              hemi:0.45, fillColor:0x9db4de, fillI:0.42, shadowSize:11, shadowFar:40});
-  v.target.set(-0.4,1.1,0.9); v.dist = 17.5; v.az = 0.46; v.elev = 0.42; v.swing = 0.30;
+  v.target.set(0.5,1.1,0.9); v.dist = 21.5; v.az = 0.46; v.elev = 0.40; v.swing = 0.26;
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x171b23));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
 
-  const BY = 1.0, LEN = 16, WIDE = 1.2;
+  const BY = 1.0, LEN = 14, WIDE = 1.2;
   const belt = conveyor(LEN, WIDE, BY, 5);
+  belt.group.position.x = -1.4;                 // belt runs from -8.4 to 5.6
   s.add(belt.group);
+  const BELT_X1 = 5.6;
+
+  /* ---- the orchard this line sits in ---- */
+  const soil = new THREE.Mesh(new THREE.PlaneGeometry(80,40), M.matte(0x2b2721));
+  soil.rotation.x = -Math.PI/2; soil.position.set(0, 0.012, -17);
+  soil.receiveShadow = true; s.add(soil);
+  const barkM  = M.matte(0x4a3828);
+  const leafM  = M.matte(0x2d5a34), leafM2 = M.matte(0x3a6e41);
+  const berryG = new THREE.SphereGeometry(0.15, 8, 6);
+  const berryM = new THREE.MeshStandardMaterial({color:0xaa2a22, roughness:0.4,
+                    metalness:0.05, envMap:ENVMAP, envMapIntensity:0.8});
+  function pomTree(tx, tz, near){
+    const tr = new THREE.Group(); tr.position.set(tx, 0, tz); s.add(tr);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.2,1.5,8), barkM);
+    trunk.position.y = 0.75; trunk.castShadow = near; tr.add(trunk);
+    for (let k=0;k<3;k++){
+      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(0.92,0), k%2?leafM:leafM2);
+      blob.position.set(rnd(-0.5,0.5), 1.75 + k*0.4, rnd(-0.5,0.5));
+      blob.scale.set(rnd(0.85,1.2), rnd(0.7,1.0), rnd(0.85,1.2));
+      blob.rotation.set(rnd(0,3), rnd(0,3), rnd(0,3));
+      blob.castShadow = near; tr.add(blob);
+    }
+    for (let k=0;k<5;k++){
+      const b = new THREE.Mesh(berryG, berryM);
+      b.position.set(rnd(-0.85,0.85), 1.5 + rnd(0,1.1), rnd(-0.85,0.85));
+      tr.add(b);
+    }
+    return tr;
+  }
+  for (let r=0;r<3;r++) for (let i=0;i<8;i++)
+    pomTree(-19 + i*5.3 + rnd(-1,1), -8.5 - r*4.8 + rnd(-1.2,1.2), r === 0);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
   const TRAY_X = -9.4, LIP_X = -8.1;
@@ -1450,9 +1526,9 @@ function buildPomo(v){
 
   /* ---- three solenoid stations ---- */
   const GRADES = [
-    {name:'A', col:0x74ecb0, x:-0.6},
-    {name:'B', col:0xffd166, x:2.4},
-    {name:'C', col:0xff8a7a, x:5.4}
+    {name:'Sun burn',        short:'SUN',    col:0xffa23d, x:-3.2},
+    {name:'Bacteria blight', short:'BLIGHT', col:0xc07ce8, x:-0.7},
+    {name:'Semi ripe',       short:'SEMI',   col:0xffd166, x:1.8}
   ];
   const stations = GRADES.map(g=>{
     const grp = new THREE.Group(); grp.position.set(g.x, 0, 0); s.add(grp);
@@ -1469,32 +1545,144 @@ function buildPomo(v){
     pad.position.set(0, BY+0.3, -0.42); grp.add(pad);
     // chute on the near side
     const chute = new THREE.Mesh(new THREE.BoxGeometry(0.9,0.04,1.9), M.metal(0x97a0b2,0.3));
-    chute.position.set(0, BY-0.14, 1.52); chute.rotation.x = -0.55; chute.receiveShadow = true; grp.add(chute);
+    chute.position.set(0, BY-0.14, 1.52); chute.rotation.x = 0.55; chute.receiveShadow = true; grp.add(chute);
     [-1,1].forEach(sg=>{
       const w = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.24,1.9), M.metal(0x97a0b2,0.3));
-      w.position.set(sg*0.45, BY-0.03, 1.52); w.rotation.x = -0.55; grp.add(w);
+      w.position.set(sg*0.45, BY-0.03, 1.52); w.rotation.x = 0.55; grp.add(w);
     });
     // bin
     const bin = new THREE.Group(); bin.position.set(0,0,2.5); grp.add(bin);
     bin.add(woodenCrate(g.col, 1.15, 0.72, 1.05));
-    const lab = labelSprite('CLASS ' + g.name, '#' + g.col.toString(16).padStart(6,'0'), 0.34);
+    const lab = labelSprite(g.name.toUpperCase(), '#' + g.col.toString(16).padStart(6,'0'), 0.3);
     lab.position.set(0, 1.2, 0); bin.add(lab);
-    return {...g, grp, rod, pad, fire:0, n:0, held:[]};
+    return {...g, grp, rod, pad, fire:0, n:0, held:[], cx:g.x, cz:2.5, hw:0.44, hd:0.40, cy:0.1};
   });
 
+  /* ---- size grader: two diverging poles. Fruit rides the gap until it is
+         wider than the fruit, so the small ones drop first and the big ones
+         carry on to the far end. ---- */
+  const SX = 5.3, EX = 10.5, SY = BY + 0.19, EY = BY + 0.02;
+  const G0 = 0.414, G1 = 0.661;
+  const gapAt  = x => G0 + (G1-G0)*clamp((x-SX)/(EX-SX), 0, 1);
+  const railY  = x => SY + (EY-SY)*clamp((x-SX)/(EX-SX), 0, 1);
+  const poleM  = M.metal(0xc2cad8, 0.22);
+  const frameM = M.metal(0x6b7486, 0.4);
+  const UP = new THREE.Vector3(0,1,0);
+  [-1,1].forEach(sg=>{
+    const a = new THREE.Vector3(SX, SY, sg*G0/2), b = new THREE.Vector3(EX, EY, sg*G1/2);
+    const d = new THREE.Vector3().subVectors(b, a);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, d.length(), 10), poleM);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(UP, d.clone().normalize());
+    m.castShadow = true; s.add(m);
+  });
+  [[SX, SY], [(SX+EX)/2, (SY+EY)/2], [EX, EY]].forEach(([px, py])=>{
+    [-1,1].forEach(sg=>{
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, py, 0.08), frameM);
+      leg.position.set(px, py/2, sg*0.88); leg.castShadow = true; s.add(leg);
+    });
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.84), frameM);
+    bar.position.set(px, py, 0); s.add(bar);
+  });
+
+  const SIZES = [
+    {name:'A1', col:0x74ecb0, x:6.5},
+    {name:'A2', col:0x6fb6ff, x:7.95},
+    {name:'A3', col:0xff9ec4, x:9.4}
+  ];
+  const sizers = SIZES.map(g=>{
+    const grp = new THREE.Group(); grp.position.set(g.x, 0, 0); s.add(grp);
+    grp.add(woodenCrate(g.col, 1.3, 0.72, 1.1));
+    const lab = labelSprite(g.name, '#' + g.col.toString(16).padStart(6,'0'), 0.32);
+    lab.position.set(0, 1.2, 0); grp.add(lab);
+    return {...g, grp, n:0, held:[], cx:g.x, cz:0, hw:0.5, hd:0.4, cy:0.1};
+  });
+
+  /* ---- someone working the near tree into the infeed tray ---- */
+  pomTree(-11.9, 1.5, true);
+  const picker = new THREE.Group(); picker.position.set(-10.3, 0, 1.3);
+  picker.rotation.y = -0.4; s.add(picker);
+  const skinM = M.matte(0xc08a62), shirtM = M.matte(0x44709e), legM = M.matte(0x2c3140);
+  const strawM = M.matte(0xd3bd82);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.23,0.62,10), shirtM);
+  torso.position.y = 1.06; torso.castShadow = true; picker.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.145,12,10), skinM);
+  head.position.y = 1.5; head.castShadow = true; picker.add(head);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.03,14), strawM);
+  brim.position.y = 1.59; brim.castShadow = true; picker.add(brim);
+  const crownH = new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.16,0.14,12), strawM);
+  crownH.position.y = 1.655; picker.add(crownH);
+  [-1,1].forEach(sg=>{
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.062,0.76,8), legM);
+    leg.position.set(sg*0.095, 0.38, 0); leg.castShadow = true; picker.add(leg);
+  });
+  const idleArm = new THREE.Mesh(new THREE.CylinderGeometry(0.058,0.05,0.58,8), skinM);
+  idleArm.position.set(-0.25, 1.03, 0.02); idleArm.rotation.z = 0.14; picker.add(idleArm);
+  const armPivot = new THREE.Group(); armPivot.position.set(0.21, 1.3, 0.02); picker.add(armPivot);
+  const armUp = new THREE.Mesh(new THREE.CylinderGeometry(0.058,0.05,0.6,8), skinM);
+  armUp.position.y = -0.3; armUp.castShadow = true; armPivot.add(armUp);
+  const pHand = new THREE.Mesh(new THREE.SphereGeometry(0.072,8,6), skinM);
+  pHand.position.y = -0.62; armPivot.add(pHand);
+  const picked = new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8), berryM);
+  picked.position.y = -0.72; picked.visible = false; armPivot.add(picked);
+  let pickT = 0;
+
   /* ---- fruit ---- */
-  const POOL = 20, fruit = [];
+  const POOL = 22, fruit = [];
   for (let i=0;i<POOL;i++){
     const m = pomegranate(); m.visible = false; s.add(m);
-    fruit.push({mesh:m, x:0, y:BY+0.36, z:0, vz:0, vy:0, grade:null, state:'idle', label:null, spin:rnd(0,6)});
+    fruit.push({mesh:m, x:0, y:BY+0.36, z:0, vx:0, vz:0, vz2:0, vy:0, r:0.27, grade:null,
+                inspected:false, host:null, shrink:0, state:'idle', label:null, spin:rnd(0,6)});
   }
-  let rate = 0.7, spawnT = 0, nextIn = 0.8, graded = 0, startT = 0;
+  /* Fruit in a crate is not posed on a grid — it falls in, bounces off the
+     boards and pushes the fruit already there out of the way, so the pile
+     looks like a pile. Six to a crate, then the oldest is taken away. */
+  function settleCrate(st, dt){
+    const H = st.held;
+    for (const f of H){
+      f.vy -= 11*dt;
+      f.y += f.vy*dt; f.x += f.vx*dt; f.z += f.vz2*dt;
+      f.vx *= 0.88; f.vz2 *= 0.88;
+      const floor = st.cy + f.r;
+      if (f.y < floor){
+        f.y = floor;
+        f.vy = Math.abs(f.vy) < 0.4 ? 0 : -f.vy*0.2;
+        f.vx *= 0.7; f.vz2 *= 0.7;
+      }
+      const hw = Math.max(0.02, st.hw - f.r), hd = Math.max(0.02, st.hd - f.r);
+      if (f.x < st.cx-hw){ f.x = st.cx-hw; f.vx =  Math.abs(f.vx)*0.3; }
+      if (f.x > st.cx+hw){ f.x = st.cx+hw; f.vx = -Math.abs(f.vx)*0.3; }
+      if (f.z < st.cz-hd){ f.z = st.cz-hd; f.vz2 =  Math.abs(f.vz2)*0.3; }
+      if (f.z > st.cz+hd){ f.z = st.cz+hd; f.vz2 = -Math.abs(f.vz2)*0.3; }
+    }
+    for (let i=0;i<H.length;i++) for (let j=i+1;j<H.length;j++){
+      const a = H[i], b = H[j];
+      let dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z;
+      const d = Math.hypot(dx,dy,dz) || 1e-4, need = a.r + b.r;
+      if (d < need){
+        const k = ((need-d)/d)*0.5;
+        dx*=k; dy*=k; dz*=k;
+        a.x-=dx; a.y-=dy; a.z-=dz;
+        b.x+=dx; b.y+=dy; b.z+=dz;
+        if (a.y < st.cy+a.r) a.y = st.cy+a.r;
+        if (b.y < st.cy+b.r) b.y = st.cy+b.r;
+      }
+    }
+    for (const f of H){
+      f.mesh.position.set(f.x, f.y, f.z);
+      f.mesh.rotation.y += (f.vx + f.vz2)*dt*0.6;
+    }
+  }
+  function retire(f){ f.state = 'retire'; f.shrink = 0; f.host = null; }
+
+  let rate = 0.7, spawnT = 0, nextIn = 0.8, graded = 0, rejects = 0, startT = 0;
   const elCounts = $('pg-counts'), elTp = $('pg-tp'), elState = $('pg-state');
   const rateEl = $('pg-rate');
   if (rateEl) rateEl.addEventListener('input', ()=> rate = +rateEl.value/10);
   const notes = ['HOG + LBP + Gabor → transformer head','3-view capture · 1280×720 @ 30 fps',
                  'solenoid offset 240 ms from trigger','edge inference on Raspberry Pi'];
 
+  v.__sizers = sizers;
   v.update = (t, dt)=>{
     startT += dt;
     belt.tex.offset.x -= (rate*2*dt)/1.2;
@@ -1504,8 +1692,12 @@ function buildPomo(v){
       spawnT = 0; nextIn = rnd(0.9,1.5)/Math.max(0.35, rate);
       const f = fruit.find(o=> o.state==='idle');
       if (f){
+        const sc = rnd(0.82, 1.18);
+        f.mesh.scale.setScalar(sc); f.r = 0.27*sc;
         f.x = LIP_X; f.z = rnd(-0.2,0.2); f.y = BY + 0.74;
-        f.vz = 0; f.vy = 0; f.grade = null; f.state = 'drop'; f.mesh.visible = true;
+        f.vz = 0; f.vy = 0; f.vx = 0; f.vz2 = 0;
+        f.grade = null; f.inspected = false; f.host = null;
+        f.state = 'drop'; f.mesh.visible = true;
       }
     }
 
@@ -1520,16 +1712,61 @@ function buildPomo(v){
         f.mesh.position.set(f.x, f.y, f.z);
         continue;
       }
+      if (f.state === 'size'){                 // riding the two diverging poles
+        f.x += rate*1.9*dt;
+        f.mesh.rotation.z -= rate*1.9*dt/0.27;
+        const half = gapAt(f.x)/2;
+        if (half >= f.r){                      // the gap has opened past its width
+          f.state = 'sizedrop'; f.vy = -0.25; f.vx = rate*0.9; f.vz2 = rnd(-0.1,0.1);
+        } else {
+          f.y = railY(f.x) + Math.sqrt(Math.max(0, f.r*f.r - half*half));
+          f.z = damp(f.z, 0, 7, dt);
+          f.mesh.position.set(f.x, f.y, f.z);
+        }
+        if (f.x > EX + 0.5){ f.state='idle'; f.mesh.visible=false; }
+        continue;
+      }
+      if (f.state === 'sizedrop'){
+        f.vy -= 11*dt;
+        f.y += f.vy*dt; f.x += f.vx*dt; f.vx *= 0.95;
+        f.mesh.rotation.x += dt*3;
+        f.mesh.position.set(f.x, f.y, f.z);
+        if (f.y < 0.80){          // down inside the crate
+          const st = sizers.reduce((best,c)=> Math.abs(c.x-f.x) < Math.abs(best.x-f.x) ? c : best, sizers[0]);
+          f.state = 'inCrate'; f.host = st; st.n++;
+          st.held.push(f);
+          if (st.held.length > 6) retire(st.held.shift());
+        }
+        continue;
+      }
+      if (f.state === 'inCrate') continue;      // settleCrate drives these
+      if (f.state === 'retire'){
+        f.shrink += dt;
+        const k = Math.max(0, 1 - f.shrink/0.4);
+        f.mesh.scale.setScalar((f.r/0.27)*k);
+        if (k <= 0){ f.state='idle'; f.mesh.visible=false; f.mesh.scale.setScalar(1); }
+        continue;
+      }
       if (f.state === 'belt'){
         f.x += rate*2*dt;
         f.mesh.rotation.z -= rate*2*dt/0.27;
-        // graded inside the tunnel
-        if (!f.grade && f.x > TUNNEL_X){
-          f.grade = GRADES[(Math.random()*3)|0];
-          graded++;
-          flashing = true;
-          const lab = labelSprite(f.grade.name, '#' + f.grade.col.toString(16).padStart(6,'0'), 0.3);
+        // inspected inside the tunnel: most fruit is sound and goes on to the sizer
+        if (!f.inspected && f.x > TUNNEL_X){
+          f.inspected = true; graded++; flashing = true;
+          let txt = 'PASS', col = '#74ecb0';
+          if (Math.random() < 0.45){
+            f.grade = GRADES[(Math.random()*3)|0];
+            rejects++;
+            txt = f.grade.short; col = '#' + f.grade.col.toString(16).padStart(6,'0');
+          }
+          const lab = labelSprite(txt, col, 0.3);
           s.add(lab); f.label = {spr:lab, age:0};
+        }
+        // sound fruit runs off the belt end onto the sizing poles
+        if (!f.grade && f.x > SX){
+          f.state = 'size';
+          f.mesh.position.set(f.x, f.y, f.z);
+          continue;
         }
         // the matching solenoid fires
         if (f.grade){
@@ -1539,7 +1776,7 @@ function buildPomo(v){
             f.state = 'pushed'; f.vz = 2.9;
           }
         }
-        if (f.x > LEN/2 + 0.5){ f.state='idle'; f.mesh.visible=false; }
+        if (f.x > BELT_X1 + 0.4){ f.state='idle'; f.mesh.visible=false; }
       } else if (f.state === 'pushed'){
         f.z += f.vz*dt;
         f.x += rate*0.7*dt;
@@ -1548,14 +1785,12 @@ function buildPomo(v){
           f.y = BY + 0.36 - (f.z-0.75)*0.62;
           f.vz = Math.max(1.6, f.vz*0.995);
         }
-        if (f.z > 2.3){                        // over the crate, lands in it
+        if (f.z > 2.34){                       // off the end of the ramp into the crate
           const st = stations.find(x=> x.name === f.grade.name);
-          f.state = 'binned';
-          const slot = st.held.length;
-          f.mesh.position.set(st.x + ((slot%3)-1)*0.29, 0.34 + (((slot/3)|0))*0.2, 2.5 + ((((slot/3)|0)%2)-0.5)*0.32);
-          f.mesh.rotation.set(rnd(0,6),rnd(0,6),rnd(0,6));
+          f.state = 'inCrate'; f.host = st; 
+          f.vy = -0.3; f.vx = rnd(-0.15,0.15); f.vz2 = 0.5;
           st.held.push(f);
-          if (st.held.length > 4){ const o = st.held.shift(); o.state='idle'; o.mesh.visible=false; }
+          if (st.held.length > 6) retire(st.held.shift());
         }
       }
       if (f.state === 'belt' || f.state === 'pushed') f.mesh.position.set(f.x, f.y, f.z);
@@ -1576,12 +1811,28 @@ function buildPomo(v){
       st.pad.position.z = -0.42 + ext;
     }
 
+    for (const st of stations) if (st.held.length) settleCrate(st, dt);
+    for (const st of sizers)   if (st.held.length) settleCrate(st, dt);
+
+    // the picker: reach into the tree, take one, drop it in the tray, repeat
+    pickT = (pickT + dt) % 4.4;
+    const ph = pickT / 4.4;
+    const ease = k => k<0.5 ? 2*k*k : 1 - Math.pow(-2*k+2,2)/2;
+    let swing;
+    if (ph < 0.28){ swing = -2.0*ease(ph/0.28);            picked.visible = false; }
+    else if (ph < 0.42){ swing = -2.0;                      picked.visible = ph > 0.35; }
+    else if (ph < 0.72){ swing = -2.0 + 2.6*ease((ph-0.42)/0.30); picked.visible = true; }
+    else if (ph < 0.80){ swing = 0.6;                       picked.visible = false; }
+    else { swing = 0.6 - 0.6*ease((ph-0.80)/0.20);          picked.visible = false; }
+    armPivot.rotation.z = swing;
+    picker.rotation.y = -0.4 + Math.sin(ph*Math.PI*2)*0.2;
+
     heap.forEach((pg,i)=>{ pg.rotation.y += dt*0.12*(i%2?1:-1); });
     flashPlane.material.opacity = damp(flashPlane.material.opacity, flashing ? 0.55 : 0, 9, dt);
     insideLight.material.emissiveIntensity = flashing ? 5 : 1.2;
     tunLamp.intensity = flashing ? 3 : 0.9;
 
-    if (elCounts) elCounts.textContent = stations.map(x=> x.name + ' ' + x.n).join(' · ');
+    if (elCounts) elCounts.textContent = sizers.map(x=> x.name + ' ' + x.n).join(' · ') + ' · rej ' + rejects;
     if (elTp) elTp.textContent = Math.round(graded / Math.max(1, startT) * 60) + ' / min';
     if (elState && (startT|0) % 5 === 0) elState.textContent = notes[((startT/5)|0) % notes.length];
   };
