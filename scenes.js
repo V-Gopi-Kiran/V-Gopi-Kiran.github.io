@@ -279,7 +279,7 @@ function buildVineyard(v){
   s.add(sky);
   studio(s, {keyPos:[16,13,-14], keyColor:0xffc2a4, keyI:1.55, sky:0xc49ba8, ground:0x241f22,
              hemi:0.62, fillColor:0x8fa6d8, fillI:0.55, shadowSize:16, shadowFar:70});
-  v.target.set(0,1.7,1.0); v.dist = 16.0; v.az = -0.14; v.elev = 0.30; v.swing = 0.10;
+  v.target.set(0.2,1.5,0.6); v.dist = 20.5; v.az = -0.66; v.elev = 0.345; v.swing = 0.10;
 
   /* soil */
   const soil = stripeTexture('#5d4430', '#4a3526', 256, 256, (g,w,h)=>{
@@ -1066,10 +1066,12 @@ function so101(flip){
   wcLed.position.set(0.036, 0.128, 0.12); wrist.add(wcLed);
 
   const tip = new THREE.Object3D(); tip.position.z = 0.285; wrist.add(tip);
+  const camMount = new THREE.Object3D();      // where the wrist camera looks from
+  camMount.position.set(0, 0.1, 0.17); wrist.add(camMount);
 
 
   const api = {
-    group:g, tip, L1, L2, H0:0.20,
+    group:g, tip, camMount, L1, L2, H0:0.20,
     want:{yaw:0, a:0.9, b:-1.6, grip:1},
     set(target){
       const loc = g.worldToLocal(target.clone());
@@ -1109,8 +1111,168 @@ function buildFold(v){
     const l = new THREE.Mesh(new THREE.BoxGeometry(0.07,TY-0.08,0.07), M.metal(0x6a7284,0.4));
     l.position.set(x,(TY-0.08)/2,z); s.add(l);
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), M.matte(0x1b1f28));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(16,16), M.plastic(0x5a6170, 0.72));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
+  [[0, 2.36, 4.8, 0.06], [-2.4, 0, 0.06, 4.8], [2.4, 0, 0.06, 4.8]].forEach(([bx,bz,bw,bd])=>{
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(bw,bd), M.matte(0xd8b23a));
+    st.rotation.x = -Math.PI/2; st.position.set(bx, 0.004, bz); s.add(st);   // cell floor marking
+  });
+
+  /* ---------------- the room it all stands in ---------------- */
+  const RW = 13, RD = 12, RH = 3.3;
+  const wallM = M.plastic(0x8f97a6, 0.9), dadoM = M.plastic(0x4e5666, 0.85);
+  function wall(w, x, z, ry){
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), wallM);
+    m.position.set(x, RH/2, z); m.rotation.y = ry; m.receiveShadow = true; s.add(m);
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.75), dadoM);
+    d.position.set(x + Math.sin(ry)*0.005, 0.375, z + Math.cos(ry)*0.005);
+    d.rotation.y = ry; s.add(d);
+  }
+  wall(RW, 0, -RD/2, 0);
+  wall(RD, -RW/2, 0, Math.PI/2);
+  wall(RD,  RW/2, 0, -Math.PI/2);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), M.matte(0xb6bcc6));
+  ceil.rotation.x = Math.PI/2; ceil.position.y = RH; s.add(ceil);
+
+  for (let gx=-1; gx<=1; gx++) for (let gz=-1; gz<=1; gz++){
+    const px = gx*3.6, pz = gz*3.4;
+    const trim = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.8), M.matte(0x9aa2b0));
+    trim.rotation.x = Math.PI/2; trim.position.set(px, RH-0.02, pz); s.add(trim);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.62),
+      new THREE.MeshBasicMaterial({color:0xf2f7ff}));
+    panel.rotation.x = Math.PI/2; panel.position.set(px, RH-0.012, pz); s.add(panel);
+    if (gz >= 0){
+      const pl = new THREE.PointLight(0xdfeaff, 0.3, 11, 2);
+      pl.position.set(px, RH-0.4, pz); s.add(pl);
+    }
+  }
+  [[-RW/2+0.04, -3.2, Math.PI/2], [RW/2-0.04, -3.6, -Math.PI/2]].forEach(([bx,bz,ry])=>{
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.3), M.matte(0x30465e));
+    board.position.set(bx, 1.5, bz); board.rotation.y = ry; s.add(board);
+  });
+  const rack = new THREE.Group(); rack.position.set(-4.9, 0, -4.6); s.add(rack);
+  const rackBox = new THREE.Mesh(new THREE.BoxGeometry(0.78,1.9,0.78), M.plastic(0x2b303b,0.6));
+  rackBox.position.y = 0.95; rackBox.castShadow = true; rack.add(rackBox);
+  for (let i=0;i<7;i++){
+    const u = new THREE.Mesh(new THREE.BoxGeometry(0.72,0.17,0.04), M.metal(0x6d7585,0.4));
+    u.position.set(0, 0.35 + i*0.22, 0.4); rack.add(u);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.018,6,6),
+      M.glow(i%3 ? 0x5effa0 : 0xffc24a, 2.2));
+    led.position.set(0.27, 0.35 + i*0.22, 0.43); rack.add(led);
+  }
+
+  /* ---------------- the rest of the lab's hardware, all parked ---------------- */
+  const shell = M.plastic(0xe6e9ee, 0.42), carbon = M.plastic(0x272b33, 0.55);
+  const jointM = M.metal(0x9aa3b4, 0.3), accent = M.paint(0x2f7ad6, 0.35);
+  const sprayY = M.paint(0xf0c021, 0.42);
+
+  function humanoid(px, pz, ry){                         // a G1-class humanoid, standing
+    const g = new THREE.Group(); g.position.set(px,0,pz); g.rotation.y = ry; s.add(g);
+    [-1,1].forEach(sg=>{
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.13,0.045,0.26), carbon);
+      foot.position.set(sg*0.11, 0.022, 0.02); foot.castShadow = true; g.add(foot);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.047,0.055,0.37,10), shell);
+      shin.position.set(sg*0.11, 0.24, 0); shin.castShadow = true; g.add(shin);
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.055,10,8), jointM);
+      knee.position.set(sg*0.11, 0.44, 0); g.add(knee);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.058,0.05,0.36,10), shell);
+      thigh.position.set(sg*0.11, 0.63, 0); thigh.castShadow = true; g.add(thigh);
+      const hip = new THREE.Mesh(new THREE.SphereGeometry(0.06,10,8), jointM);
+      hip.position.set(sg*0.11, 0.81, 0); g.add(hip);
+    });
+    const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.28,0.14,0.17), carbon);
+    pelvis.position.y = 0.86; pelvis.castShadow = true; g.add(pelvis);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.33,0.42,0.21), shell);
+    torso.position.y = 1.14; torso.castShadow = true; g.add(torso);
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.12,0.03), accent);
+    chest.position.set(0, 1.2, 0.11); g.add(chest);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.07,8), jointM);
+    neck.position.y = 1.39; g.add(neck);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.15,0.17), carbon);
+    head.position.y = 1.5; head.castShadow = true; g.add(head);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.05,0.02), M.glow(0x3ba3ff, 1.2));
+    visor.position.set(0, 1.51, 0.09); g.add(visor);
+    [-1,1].forEach(sg=>{
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.055,10,8), jointM);
+      sh.position.set(sg*0.2, 1.3, 0); g.add(sh);
+      const up = new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.038,0.28,10), shell);
+      up.position.set(sg*0.21, 1.15, 0.01); up.rotation.z = sg*0.07; up.castShadow = true; g.add(up);
+      const el = new THREE.Mesh(new THREE.SphereGeometry(0.044,10,8), jointM);
+      el.position.set(sg*0.23, 1.0, 0.01); g.add(el);
+      const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.03,0.26,10), shell);
+      lo.position.set(sg*0.235, 0.86, 0.03); lo.rotation.x = -0.12; lo.castShadow = true; g.add(lo);
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.1,0.045), carbon);
+      hand.position.set(sg*0.24, 0.71, 0.05); g.add(hand);
+    });
+    return g;
+  }
+
+  function quadruped(px, pz, ry){                        // a yellow inspection dog
+    const g = new THREE.Group(); g.position.set(px,0,pz); g.rotation.y = ry; s.add(g);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.19,0.78), sprayY);
+    body.position.y = 0.53; body.castShadow = true; g.add(body);
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.26,0.06,0.6), carbon);
+    spine.position.y = 0.64; g.add(spine);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.14,0.16), sprayY);
+    head.position.set(0, 0.54, 0.44); head.castShadow = true; g.add(head);
+    const face = new THREE.Mesh(new THREE.BoxGeometry(0.15,0.08,0.02), M.paint(0x16181d,0.3));
+    face.position.set(0, 0.55, 0.525); g.add(face);
+    [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sz])=>{
+      const hipJ = new THREE.Mesh(new THREE.SphereGeometry(0.058,10,8), carbon);
+      hipJ.position.set(sx*0.19, 0.53, sz*0.3); g.add(hipJ);
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.055,0.26,0.075), carbon);
+      upper.position.set(sx*0.21, 0.4, sz*0.3 - sz*0.03);
+      upper.rotation.x = sz*0.3; upper.castShadow = true; g.add(upper);
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.3,0.05), M.plastic(0x3a3f49,0.6));
+      lower.position.set(sx*0.21, 0.16, sz*0.3 + sz*0.04);
+      lower.rotation.x = -sz*0.26; lower.castShadow = true; g.add(lower);
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.032,8,6), M.rubber(0x15171c));
+      foot.position.set(sx*0.21, 0.03, sz*0.34); g.add(foot);
+    });
+    return g;
+  }
+
+  function turtlebot(px, pz, ry, waffle){                // Waffle is square, Burger is round
+    const g = new THREE.Group(); g.position.set(px,0,pz); g.rotation.y = ry; s.add(g);
+    const plateG = waffle ? new THREE.BoxGeometry(0.28,0.012,0.28)
+                          : new THREE.CylinderGeometry(0.098,0.098,0.012,18);
+    const baseG  = waffle ? new THREE.BoxGeometry(0.3,0.05,0.3)
+                          : new THREE.CylinderGeometry(0.105,0.105,0.05,18);
+    const base = new THREE.Mesh(baseG, M.plastic(0x23262d, 0.6));
+    base.position.y = 0.075; base.castShadow = true; g.add(base);
+    [-1,1].forEach(sg=>{
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.033,0.033,0.018,12), M.rubber(0x15171c));
+      wheel.rotation.z = Math.PI/2; wheel.position.set(sg*(waffle?0.155:0.11), 0.033, 0); g.add(wheel);
+    });
+    const nLayers = waffle ? 3 : 4;
+    for (let i=0;i<nLayers;i++){
+      const pl = new THREE.Mesh(plateG, M.plastic(0x30343d, 0.6));
+      pl.position.y = 0.12 + i*0.072; pl.castShadow = true; g.add(pl);
+      for (let k=0;k<4;k++){
+        const r = waffle ? 0.12 : 0.082, a = Math.PI/4 + k*Math.PI/2;
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.072,6), jointM);
+        rod.position.set(Math.cos(a)*r, 0.156 + i*0.072, Math.sin(a)*r); g.add(rod);
+      }
+    }
+    const lidarY = 0.12 + nLayers*0.072;
+    const lidar = new THREE.Mesh(new THREE.CylinderGeometry(0.038,0.042,0.055,14), M.plastic(0x1b1e24,0.5));
+    lidar.position.y = lidarY + 0.03; lidar.castShadow = true; g.add(lidar);
+    const spin = new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.034,0.016,14), M.metal(0x8d94a4,0.25));
+    spin.position.y = lidarY + 0.062; g.add(spin);
+    if (waffle){
+      const cam = new THREE.Mesh(new THREE.BoxGeometry(0.11,0.028,0.022), carbon);
+      cam.position.set(0, lidarY - 0.04, 0.14); g.add(cam);
+    }
+    return g;
+  }
+
+  humanoid(-3.5, -2.0,  0.55);
+  humanoid( 3.4, -2.3, -0.5);
+  quadruped(-2.1, -3.7,  0.3);
+  quadruped( 0.3, -4.2, -0.12);
+  quadruped( 2.3, -3.6, -0.35);
+  turtlebot(-3.9, -0.3,  0.7, true);
+  turtlebot( 3.9, -0.6, -0.8, false);
 
   /* ---------------- overhead camera rig ---------------- */
   const railM = M.metal(0x7b8498, 0.35);
@@ -1130,6 +1292,107 @@ function buildFold(v){
   oLens.position.set(0, TY + 1.33, 0.06); s.add(oLens);
   const oLed = new THREE.Mesh(new THREE.SphereGeometry(0.016,8,6), M.glow(0x74ff9a,2.4));
   oLed.position.set(0.085, TY + 1.5, 0.06); s.add(oLed);
+
+  /* ---------------- the monitor beside the bench ----------------
+     Three real camera feeds, rendered off-screen each frame from cameras that
+     actually sit on the gantry and on both wrists, plus a joint-trace strip
+     drawn on a canvas. Nothing here is a mock-up of a screenshot. */
+  const FW = 320, FH = 180;
+  const feeds = [];
+  function makeFeed(label){
+    const rt = new THREE.WebGLRenderTarget(FW, FH, {
+      minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+    const cam = new THREE.PerspectiveCamera(58, FW/FH, 0.03, 60);
+    const f = {rt, cam, label};
+    feeds.push(f); return f;
+  }
+  const feedTop   = makeFeed('top');
+  const feedLeft  = makeFeed('wrist L');
+  const feedRight = makeFeed('wrist R');
+  // the gantry camera looks straight down the bench
+  feedTop.cam.position.set(0, TY + 1.26, 0.06);
+  feedTop.cam.up.set(0, 0, -1);
+  feedTop.cam.lookAt(0, TY, 0.06);
+
+  // joint traces, drawn on a canvas and refreshed as the arms move
+  const sigC = document.createElement('canvas'); sigC.width = 640; sigC.height = 200;
+  const sigG = sigC.getContext('2d');
+  const sigTex = new THREE.CanvasTexture(sigC);
+  const TRACES = [['#ff6b6b','shoulder_pan'],['#6fe08a','shoulder_lift'],['#5fb8ff','elbow_flex'],
+                  ['#f07ce0','wrist_flex'],['#ffd166','wrist_roll'],['#8ad6d0','gripper']];
+  const hist = TRACES.map(()=> new Array(150).fill(0.5));
+  let sigT = 0;
+  function drawSignals(){
+    sigG.fillStyle = '#0d1016'; sigG.fillRect(0,0,640,200);
+    sigG.strokeStyle = 'rgba(150,170,200,0.12)'; sigG.lineWidth = 1;
+    for (let i=1;i<6;i++){ sigG.beginPath(); sigG.moveTo(0,i*33); sigG.lineTo(640,i*33); sigG.stroke(); }
+    for (let i=1;i<8;i++){ sigG.beginPath(); sigG.moveTo(i*80,0); sigG.lineTo(i*80,200); sigG.stroke(); }
+    hist.forEach((h, k)=>{
+      sigG.strokeStyle = TRACES[k][0]; sigG.lineWidth = 1.8;
+      sigG.beginPath();
+      for (let i=0;i<h.length;i++){
+        const x = (i/(h.length-1))*640, y = 190 - h[i]*180;
+        i ? sigG.lineTo(x,y) : sigG.moveTo(x,y);
+      }
+      sigG.stroke();
+    });
+    sigG.font = '13px monospace'; sigG.textBaseline = 'top';
+    TRACES.forEach(([col,name], k)=>{
+      sigG.fillStyle = col;
+      sigG.fillRect(8 + (k%3)*210, 6 + ((k/3)|0)*18, 16, 3);
+      sigG.fillStyle = 'rgba(205,220,240,0.85)';
+      sigG.fillText(name, 30 + (k%3)*210, 2 + ((k/3)|0)*18);
+    });
+    sigTex.needsUpdate = true;
+  }
+  drawSignals();
+
+  const tv = new THREE.Group();
+  tv.position.set(2.42, 0, -0.26); tv.rotation.y = -0.46; s.add(tv);
+  const tvFoot = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.035,0.34), M.metal(0x5f6675,0.35));
+  tvFoot.position.y = 0.018; tvFoot.castShadow = true; tv.add(tvFoot);
+  const tvPost = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.82,0.07), M.metal(0x6d7585,0.35));
+  tvPost.position.y = 0.42; tvPost.castShadow = true; tv.add(tvPost);
+  const BW = 1.46, BH = 0.9, SY = 1.3;
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(BW, BH, 0.045), M.plastic(0x15181e, 0.45));
+  bezel.position.y = SY; bezel.castShadow = true; tv.add(bezel);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(BW-0.05, BH-0.05),
+    new THREE.MeshBasicMaterial({color:0x0b0e13}));
+  glass.position.set(0, SY, 0.024); tv.add(glass);
+  // three feeds across the top
+  const pw = (BW-0.11)/3 - 0.014, ph = pw*FH/FW;
+  feeds.forEach((f,i)=>{
+    const px = -(BW-0.11)/2 + pw/2 + i*(pw+0.014) + 0.007;
+    const py = SY + BH/2 - 0.085 - ph/2;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph),
+      new THREE.MeshBasicMaterial({map: f.rt.texture}));
+    scr.position.set(px, py, 0.026); tv.add(scr);
+    const cap = labelSprite(f.label, '#8fd2ff', 0.07);
+    cap.position.set(px, py + ph/2 + 0.045, 0.03); tv.add(cap);
+  });
+  // the trace strip underneath
+  const sw = BW - 0.11, sh = 0.34;
+  const sigPanel = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh),
+    new THREE.MeshBasicMaterial({map: sigTex}));
+  sigPanel.position.set(0, SY - BH/2 + 0.085 + sh/2, 0.026); tv.add(sigPanel);
+  const tvLed = new THREE.Mesh(new THREE.SphereGeometry(0.012,6,6), M.glow(0x5effa0, 2.2));
+  tvLed.position.set(BW/2 - 0.06, SY - BH/2 + 0.035, 0.03); tv.add(tvLed);
+
+  /* the engine calls this just before the stage is drawn, so the panels on the
+     monitor are this frame's view from each camera */
+  let feedTick = 0;
+  v.offscreen = (renderer)=>{
+    feedTick++;
+    if (feedTick % 2) return;                 // every other frame is plenty
+    renderer.setScissorTest(false);
+    for (const f of feeds){
+      renderer.setRenderTarget(f.rt);
+      renderer.clear();
+      renderer.render(s, f.cam);
+    }
+    renderer.setRenderTarget(null);
+    renderer.setScissorTest(true);
+  };
 
   /* ---------------- cloth ---------------- */
   const N = 17, W = 0.95, D = 1.15;
@@ -1247,6 +1510,9 @@ function buildFold(v){
 
   /* ---------------- arms, flanking the cloth so either can reach across ---------------- */
   const armL = so101(), armR = so101();
+  // the wrist cameras ride with the hands, looking out along the gripper
+  feedLeft.cam.rotation.y  = Math.PI;  armL.camMount.add(feedLeft.cam);
+  feedRight.cam.rotation.y = Math.PI;  armR.camMount.add(feedRight.cam);
   armL.group.position.set(-0.88, TY, 0.04);
   armR.group.position.set( 0.88, TY, 0.04);
   armL.group.rotation.y =  0.28;
@@ -1371,6 +1637,22 @@ function buildFold(v){
     armL.want.grip = grip; armR.want.grip = grip;
     armL.set(TA); armR.set(TB);
     armL.step(dt, 5); armR.step(dt, 5);
+
+    // feed the monitor's traces from the joints the arms are actually holding
+    sigT += dt;
+    if (sigT > 0.05){
+      sigT = 0;
+      const vals = [
+        (armL.want.yaw + 1.2)/2.4,
+        (armL.want.a + 0.4)/2.6,
+        (armL.want.b + 3.2)/3.6,
+        (armR.want.yaw + 1.2)/2.4,
+        (armR.want.a + 0.4)/2.6,
+        0.12 + armL.want.grip*0.76
+      ];
+      hist.forEach((h,k)=>{ h.shift(); h.push(clamp(vals[k], 0.03, 0.97)); });
+      drawSignals();
+    }
     simulate(Math.min(dt, 1/50));
   };
 }

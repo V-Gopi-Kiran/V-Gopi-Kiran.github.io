@@ -278,6 +278,8 @@ function frame(now){
     v.t += dt;
     if (v.update) v.update(v.t, dt, v.progress);
     placeCamera(v);
+    // a view may render its own off-screen passes first (camera feeds on a monitor)
+    if (v.offscreen) v.offscreen(renderer);
 
     const w = Math.round(r.width), h = Math.round(r.height);
     const x = Math.round(r.left), y = Math.round(vh - r.bottom);
