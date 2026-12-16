@@ -1721,7 +1721,7 @@ function buildPomo(v){
     bin.add(woodenCrate(g.col, 1.45, 0.74, 1.2));
     const lab = labelSprite(g.name.toUpperCase(), '#' + g.col.toString(16).padStart(6,'0'), 0.3);
     lab.position.set(0, 1.2, 0); bin.add(lab);
-    return {...g, grp, rod, pad, fire:0, n:0, held:[], cx:g.x, cz:2.5, hw:0.58, hd:0.46, cy:0.1};
+    return {...g, grp, rod, pad, fire:0, n:0, held:[], cap:5, cx:g.x, cz:2.5, hw:0.58, hd:0.46, cy:0.1};
   });
 
   /* ---- size grader: two diverging poles. Fruit rides the gap until it is
@@ -1761,7 +1761,7 @@ function buildPomo(v){
     grp.add(woodenCrate(g.col, 1.16, 0.74, 1.18));
     const lab = labelSprite(g.name, '#' + g.col.toString(16).padStart(6,'0'), 0.32);
     lab.position.set(0, 1.2, 0); grp.add(lab);
-    return {...g, grp, n:0, held:[], cx:g.x, cz:0, hw:0.44, hd:0.45, cy:0.1};
+    return {...g, grp, n:0, held:[], cap:4, cx:g.x, cz:0, hw:0.44, hd:0.45, cy:0.1};
   });
 
   /* ---- someone working the near tree into the infeed tray ---- */
@@ -1826,9 +1826,13 @@ function buildPomo(v){
         if (d < 1e-3){ dx = 0.004; dy = 0.01; dz = 0.004; d = Math.hypot(dx,dy,dz); }
         const need = a.r + b.r;
         if (d < need){
-          const k = ((need-d)/d)*0.3;
+          // resolve a little at a time: correcting a deep overlap in one go is
+          // what made a settled pile pop when the next fruit dropped in
+          const push = Math.min((need-d)*0.3, 0.01);
+          const k = push/d;
           a.x-=dx*k; a.y-=dy*k; a.z-=dz*k;
           b.x+=dx*k; b.y+=dy*k; b.z+=dz*k;
+          if (push > 5e-4){ a.asleep = b.asleep = false; a.still = b.still = 0; }
         }
       }
       for (const f of H){
@@ -1854,7 +1858,7 @@ function buildPomo(v){
     f.vy = vy; f.vx = vx; f.vz2 = vz; f.still = 0; f.asleep = false;
     for (const o of st.held){ o.asleep = false; o.still = 0; }   // a new arrival wakes the pile
     st.held.push(f);
-    if (st.held.length > 5) retire(st.held.shift());
+    if (st.held.length > (st.cap || 5)) retire(st.held.shift());
   }
   function retire(f){ f.state = 'retire'; f.shrink = 0; f.host = null; f.asleep = false; }
 
