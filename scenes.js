@@ -1288,9 +1288,9 @@ function buildFold(v){
 
   /* ---------------- odds and ends that stop it reading all grey ---------------- */
   const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.44,12), M.plastic(0xc0392b,0.4));
-  ext.position.set(-2.6, 0.78, -RD/2 + 0.14); ext.castShadow = true; s.add(ext);
+  ext.position.set(-2.6, 0.24, -RD/2 + 0.2); ext.castShadow = true; s.add(ext);
   const extTop = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.055,0.1,10), M.metal(0x2b2f37,0.4));
-  extTop.position.set(-2.6, 1.04, -RD/2 + 0.14); s.add(extTop);
+  extTop.position.set(-2.6, 0.5, -RD/2 + 0.2); s.add(extTop);
   // cable trunking along the base of the back wall
   const trunk = new THREE.Mesh(new THREE.BoxGeometry(RW-0.4, 0.1, 0.1), M.plastic(0xd8a23a, 0.6));
   trunk.position.set(0, 0.05, -RD/2 + 0.08); s.add(trunk);
