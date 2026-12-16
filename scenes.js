@@ -215,6 +215,78 @@ function daySkyDome(){
   return t;
 }
 
+/* Speckled vinyl tile, so the lab floor has grain and seams rather than
+   being one flat grey. */
+function labFloorTexture(){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9fa8b3'; g.fillRect(0,0,512,512);
+  for (let i=0;i<9000;i++){
+    const t = Math.random();
+    g.fillStyle = t < 0.38 ? 'rgba(116,126,140,0.5)'
+                : t < 0.72 ? 'rgba(186,194,204,0.42)'
+                           : 'rgba(158,142,122,0.3)';
+    g.beginPath(); g.arc(Math.random()*512, Math.random()*512, 0.6 + Math.random()*1.9, 0, 7); g.fill();
+  }
+  g.strokeStyle = 'rgba(92,100,112,0.55)'; g.lineWidth = 2.5;
+  for (let i=0;i<=2;i++){
+    g.beginPath(); g.moveTo(i*256,0); g.lineTo(i*256,512); g.stroke();
+    g.beginPath(); g.moveTo(0,i*256); g.lineTo(512,i*256); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7,7);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
+/* an editor full of training code on the workbench monitor */
+function deskScreenTexture(){
+  const c = document.createElement('canvas'); c.width = 384; c.height = 224;
+  const g = c.getContext('2d');
+  g.fillStyle = '#14181f'; g.fillRect(0,0,384,224);
+  g.fillStyle = '#1d222b'; g.fillRect(0,0,384,18);
+  ['#ff6b6b','#ffd166','#6fe08a'].forEach((col,i)=>{
+    g.fillStyle = col; g.beginPath(); g.arc(12 + i*14, 9, 4, 0, 7); g.fill();
+  });
+  g.fillStyle = '#2a313d'; g.fillRect(0,18,26,206);
+  const cols = ['#7fd8ff','#c792ea','#f6c177','#9ccfd8','#6a7385','#e0def4'];
+  for (let i=0;i<17;i++){
+    g.fillStyle = '#4b5366'; g.font = '9px monospace';
+    g.fillText(String(i+1).padStart(2,' '), 4, 34 + i*11);
+    let x = 32;
+    const parts = 2 + ((Math.random()*4)|0);
+    for (let k=0;k<parts;k++){
+      const w = 18 + Math.random()*70;
+      if (x + w > 372) break;
+      g.fillStyle = cols[(Math.random()*cols.length)|0];
+      g.globalAlpha = 0.8;
+      g.fillRect(x, 27 + i*11, w, 5);
+      g.globalAlpha = 1;
+      x += w + 7;
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
+/* the key field, so the keyboard is not a black slab */
+function keyboardTexture(){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1b1e25'; g.fillRect(0,0,256,96);
+  for (let r=0;r<5;r++) for (let k=0;k<16;k++){
+    const w = (r === 4 && k > 4 && k < 11) ? 0 : 12;
+    if (!w) continue;
+    g.fillStyle = r === 0 ? '#343a45' : '#2c313b';
+    g.fillRect(6 + k*15.4 + (r*2), 7 + r*17, w, 12);
+  }
+  g.fillStyle = '#2c313b'; g.fillRect(84, 75, 86, 12);
+  const t = new THREE.CanvasTexture(c);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
 /* patchy dry earth, so the orchard floor is not a flat colour */
 function soilTexture(){
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
@@ -1099,7 +1171,7 @@ function buildFold(v){
   s.background = vGradient([[0,'#161a24'],[0.55,'#222836'],[1,'#39404f']]);
   studio(s, {keyPos:[3,5,3], keyColor:0xffffff, keyI:1.55, sky:0xcddcf7, ground:0x262a33,
              hemi:0.42, fillColor:0xa8bfe8, fillI:0.38, shadowSize:4, shadowFar:20});
-  v.target.set(0.3,1.0,0.0); v.dist = 7.2; v.az = 0.16; v.elev = 0.38; v.swing = 0.26;
+  v.target.set(0.3,1.05,-0.05); v.dist = 8.2; v.az = 0.16; v.elev = 0.31; v.swing = 0.22;
 
   /* bench */
   const TY = 0.52;
@@ -1111,7 +1183,9 @@ function buildFold(v){
     const l = new THREE.Mesh(new THREE.BoxGeometry(0.07,TY-0.08,0.07), M.metal(0x6a7284,0.4));
     l.position.set(x,(TY-0.08)/2,z); s.add(l);
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(16,16), M.plastic(0x5a6170, 0.72));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(16,16),
+    new THREE.MeshStandardMaterial({map: labFloorTexture(), roughness:0.62, metalness:0.02,
+                                    envMap:ENVMAP, envMapIntensity:0.22}));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
   [[0, 2.36, 4.8, 0.06], [-2.4, 0, 0.06, 4.8], [2.4, 0, 0.06, 4.8]].forEach(([bx,bz,bw,bd])=>{
     const st = new THREE.Mesh(new THREE.PlaneGeometry(bw,bd), M.matte(0xd8b23a));
@@ -1119,8 +1193,8 @@ function buildFold(v){
   });
 
   /* ---------------- the room it all stands in ---------------- */
-  const RW = 13, RD = 12, RH = 3.3;
-  const wallM = M.plastic(0x8f97a6, 0.9), dadoM = M.plastic(0x4e5666, 0.85);
+  const RW = 13, RD = 12, RH = 2.9;
+  const wallM = M.plastic(0xa9aba4, 0.92), dadoM = M.plastic(0x46505e, 0.85);
   function wall(w, x, z, ry){
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), wallM);
     m.position.set(x, RH/2, z); m.rotation.y = ry; m.receiveShadow = true; s.add(m);
@@ -1131,7 +1205,13 @@ function buildFold(v){
   wall(RW, 0, -RD/2, 0);
   wall(RD, -RW/2, 0, Math.PI/2);
   wall(RD,  RW/2, 0, -Math.PI/2);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), M.matte(0xb6bcc6));
+  // a painted band so the walls are not one flat tone
+  [[RW, 0, -RD/2 + 0.01, 0], [RD, -RW/2 + 0.01, 0, Math.PI/2], [RD, RW/2 - 0.01, 0, -Math.PI/2]]
+    .forEach(([w, bx, bz, ry])=>{
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.13), M.plastic(0x2f6f78, 0.6));
+      band.position.set(bx, 1.5, bz); band.rotation.y = ry; s.add(band);
+    });
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), M.matte(0xc8cbc4));
   ceil.rotation.x = Math.PI/2; ceil.position.y = RH; s.add(ceil);
 
   for (let gx=-1; gx<=1; gx++) for (let gz=-1; gz<=1; gz++){
@@ -1160,6 +1240,76 @@ function buildFold(v){
       M.glow(i%3 ? 0x5effa0 : 0xffc24a, 2.2));
     led.position.set(0.27, 0.35 + i*0.22, 0.43); rack.add(led);
   }
+
+  /* ---------------- a workbench between the cabinet and the window ---------------- */
+  const desk = new THREE.Group(); desk.position.set(-5.45, 0, -2.35);
+  desk.rotation.y = Math.PI/2; s.add(desk);
+  const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.055, 0.8), M.plastic(0x9c6f44, 0.72));
+  dtop.position.y = 0.76; dtop.castShadow = true; dtop.receiveShadow = true; desk.add(dtop);
+  [[-0.95,-0.33],[0.95,-0.33],[-0.95,0.33],[0.95,0.33]].forEach(([lx,lz])=>{
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.73,0.06), M.metal(0x4f5664,0.4));
+    leg.position.set(lx, 0.365, lz); leg.castShadow = true; desk.add(leg);
+  });
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.0,0.03,0.62), M.plastic(0x6a7280,0.7));
+  shelf.position.y = 0.3; desk.add(shelf);
+  [[-0.62,0x2f7ad6],[-0.12,0xd8752f],[0.38,0x3f9e62]].forEach(([bx,col])=>{
+    const bin = new THREE.Mesh(new THREE.BoxGeometry(0.42,0.2,0.48), M.plastic(col,0.6));
+    bin.position.set(bx, 0.42, 0); bin.castShadow = true; desk.add(bin);
+  });
+  const mStand = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.03,0.18), M.metal(0x3c424e,0.4));
+  mStand.position.set(-0.12, 0.80, -0.24); desk.add(mStand);
+  const mPost = new THREE.Mesh(new THREE.BoxGeometry(0.05,0.22,0.05), M.metal(0x3c424e,0.4));
+  mPost.position.set(-0.12, 0.92, -0.24); desk.add(mPost);
+  const mBez = new THREE.Mesh(new THREE.BoxGeometry(0.76,0.46,0.03), M.plastic(0x1a1d23,0.45));
+  mBez.position.set(-0.12, 1.24, -0.24); mBez.castShadow = true; desk.add(mBez);
+  const mScr = new THREE.Mesh(new THREE.PlaneGeometry(0.71,0.41),
+    new THREE.MeshBasicMaterial({map: deskScreenTexture()}));
+  mScr.position.set(-0.12, 1.24, -0.221); desk.add(mScr);
+  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.46,0.016,0.16), M.plastic(0x23262d,0.6));
+  kb.position.set(-0.12, 0.794, 0.07); kb.castShadow = true; desk.add(kb);
+  const keys = new THREE.Mesh(new THREE.PlaneGeometry(0.43,0.14),
+    new THREE.MeshBasicMaterial({map: keyboardTexture()}));
+  keys.rotation.x = -Math.PI/2; keys.position.set(-0.12, 0.803, 0.07); desk.add(keys);
+  const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), M.plastic(0x2b2f37,0.5));
+  mouse.scale.set(0.78, 0.42, 1.15); mouse.position.set(0.21, 0.795, 0.08);
+  mouse.castShadow = true; desk.add(mouse);
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.036,0.032,0.088,12), M.plastic(0xd8552f,0.5));
+  mug.position.set(0.52, 0.81, -0.06); mug.castShadow = true; desk.add(mug);
+  const notes = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.012,0.17), M.matte(0xe8e2d2));
+  notes.position.set(0.66, 0.793, 0.1); notes.rotation.y = 0.22; desk.add(notes);
+  // pegboard and tools above it
+  const peg = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.78), M.plastic(0x4a5f6b, 0.85));
+  peg.position.set(-5.44, 1.55, -2.35); peg.rotation.y = Math.PI/2; s.add(peg);
+  [[-0.5,0.18,0xffc24a],[-0.18,0.12,0xd8552f],[0.16,0.2,0x7fd8ff],[0.48,0.14,0x6fe08a]]
+    .forEach(([tz,th,col],i)=>{
+      const tool = new THREE.Mesh(new THREE.BoxGeometry(0.05, th, 0.05), M.plastic(col, 0.5));
+      tool.position.set(-5.41, 1.62 - (i%2)*0.3, -2.35 + tz); s.add(tool);
+    });
+
+  /* ---------------- odds and ends that stop it reading all grey ---------------- */
+  const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.44,12), M.plastic(0xc0392b,0.4));
+  ext.position.set(-2.6, 0.78, -RD/2 + 0.14); ext.castShadow = true; s.add(ext);
+  const extTop = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.055,0.1,10), M.metal(0x2b2f37,0.4));
+  extTop.position.set(-2.6, 1.04, -RD/2 + 0.14); s.add(extTop);
+  // cable trunking along the base of the back wall
+  const trunk = new THREE.Mesh(new THREE.BoxGeometry(RW-0.4, 0.1, 0.1), M.plastic(0xd8a23a, 0.6));
+  trunk.position.set(0, 0.05, -RD/2 + 0.08); s.add(trunk);
+  // a plant, because every lab has one
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.13,0.26,12), M.plastic(0xb0603a,0.6));
+  pot.position.set(4.9, 0.13, -3.9); pot.castShadow = true; s.add(pot);
+  for (let i=0;i<7;i++){
+    const a = (i/7)*Math.PI*2;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 5), M.matte(0x3f7a44));
+    leaf.position.set(4.9 + Math.cos(a)*0.1, 0.45 + (i%2)*0.1, -3.9 + Math.sin(a)*0.1);
+    leaf.rotation.set(Math.cos(a)*0.4, a, Math.sin(a)*0.4);
+    leaf.castShadow = true; s.add(leaf);
+  }
+  // a stack of blue totes by the right wall
+  [0,1,2].forEach(k=>{
+    const tote = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.3,0.46), M.plastic(k%2?0x2f6fb8:0x3b82cc, 0.6));
+    tote.position.set(5.6, 0.16 + k*0.31, -1.1); tote.rotation.y = 0.1*k;
+    tote.castShadow = true; s.add(tote);
+  });
 
   /* ---------------- the rest of the lab's hardware, all parked ---------------- */
   const shell = M.plastic(0xe6e9ee, 0.42), carbon = M.plastic(0x272b33, 0.55);
