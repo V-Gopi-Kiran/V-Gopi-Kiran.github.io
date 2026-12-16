@@ -316,6 +316,50 @@ function initChrome(){
   document.querySelectorAll('section[id]').forEach(s=> spy.observe(s));
 
   addEventListener('scroll', ()=> nav.classList.toggle('stuck', scrollY > 30), {passive:true});
+  initSectionSnap();
+}
+
+/* One wheel gesture = one section.
+   CSS scroll-snap alone only advances when the gesture is big enough, so a
+   single mouse-wheel click (~100px) just springs back and the page feels
+   stuck. This drives the jump directly; CSS snap still guarantees where it
+   finally rests. Long text blocks and any scrollable panel keep normal
+   scrolling, and at either end we hand control back to the browser. */
+function initSectionSnap(){
+  const sections = [...document.querySelectorAll('#hero, .chapter')];
+  if (!sections.length) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lockUntil = 0;
+
+  const currentIndex = ()=>{
+    const mid = innerHeight / 2;
+    let best = 0, bestD = Infinity;
+    sections.forEach((sec,i)=>{
+      const r = sec.getBoundingClientRect();
+      const d = Math.abs(r.top + r.height/2 - mid);
+      if (d < bestD){ bestD = d; best = i; }
+    });
+    return best;
+  };
+
+  addEventListener('wheel', e=>{
+    if (innerWidth <= 980) return;            // stacked layout scrolls normally
+    if (e.ctrlKey) return;                    // pinch-zoom
+    if (e.target.closest){
+      if (e.target.closest('#more, footer')) return;
+      const panel = e.target.closest('.copy');
+      if (panel && panel.scrollHeight > panel.clientHeight + 2) return;
+    }
+    const dir = Math.sign(e.deltaY);
+    if (!dir) return;
+    const now = performance.now();
+    if (now < lockUntil){ e.preventDefault(); return; }
+    const next = currentIndex() + dir;
+    if (next < 0 || next >= sections.length) return;   // let the page scroll past the ends
+    e.preventDefault();
+    lockUntil = now + 600;
+    sections[next].scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'center'});
+  }, {passive:false});
 }
 
 function noWebGL(){
