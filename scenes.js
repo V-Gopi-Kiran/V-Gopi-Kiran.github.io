@@ -186,11 +186,11 @@ function soilTexture(){
     const tone = 0.62 + Math.random()*0.42;
     g.fillStyle = 'rgba(' + ((66+Math.random()*40)*tone|0) + ',' +
                             ((50+Math.random()*30)*tone|0) + ',' +
-                            ((35+Math.random()*24)*tone|0) + ',0.3)';
+                            ((35+Math.random()*24)*tone|0) + ',0.18)';
     g.beginPath(); g.arc(Math.random()*256, Math.random()*256, r, 0, 7); g.fill();
   }
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24,24);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(36,36);
   if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
   return t;
 }
@@ -1611,7 +1611,7 @@ function pomegranate(){
 function buildPomo(v){
   const s = v.scene;
   s.background = daySky();
-  studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:2.15, sky:0x9fcdff, ground:0x6d5a42,
+  studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:1.95, sky:0x9fcdff, ground:0x6d5a42,
              hemi:0.7, fillColor:0xcfe4ff, fillI:0.45, shadowSize:16, shadowFar:60});
   v.target.set(-0.9,1.1,0.9); v.dist = 20; v.az = 0.40; v.elev = 0.26; v.swing = 0.16;
   s.fog = new THREE.Fog(0xc2dff0, 60, 165);
@@ -1656,10 +1656,10 @@ function buildPomo(v){
   for (let r=0;r<4;r++) for (let i=0;i<9;i++)
     pomTree(-23 + i*5.4 + rnd(-1,1), -8.5 - r*4.8 + rnd(-1.2,1.2), r === 0);
   // a far treeline, so the horizon recedes into something instead of a blank fade
-  const farM = M.matte(0x44664a);
-  for (let i=0;i<46;i++){
-    const blob = new THREE.Mesh(new THREE.ConeGeometry(rnd(3.2,6.4), rnd(8,15), 6), farM);
-    blob.position.set(-150 + i*6.6 + rnd(-2.5,2.5), rnd(1.5,4.5), -70 + rnd(-10,10));
+  const farM = M.matte(0x223c29);
+  for (let i=0;i<58;i++){
+    const blob = new THREE.Mesh(new THREE.ConeGeometry(rnd(4,8), rnd(10,19), 6), farM);
+    blob.position.set(-175 + i*6.2 + rnd(-2.5,2.5), rnd(2,5), -112 + rnd(-13,13));
     blob.rotation.y = rnd(0,6);
     s.add(blob);
   }
@@ -1683,9 +1683,8 @@ function buildPomo(v){
     }
     im.count = k; s.add(im); return im;
   }
-  scatter(new THREE.ConeGeometry(0.07, 0.22, 4), M.matte(0x2f4a1c), 520, 0.11);
-  scatter(new THREE.ConeGeometry(0.032, 0.42, 3), M.matte(0x44632a), 190, 0.21);
-  scatter(new THREE.DodecahedronGeometry(0.085,0), M.matte(0x6a5a46), 110, 0.055);
+  scatter(new THREE.ConeGeometry(0.07, 0.22, 4), M.matte(0x2a441a), 620, 0.11);
+  scatter(new THREE.ConeGeometry(0.032, 0.42, 3), M.matte(0x3d5a26), 220, 0.21);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
   const TRAY_X = -8.6, LIP_X = -7.3;
