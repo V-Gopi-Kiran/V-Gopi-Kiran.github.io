@@ -1428,8 +1428,8 @@ function buildPomo(v){
   const BELT_X1 = 4.9;
 
   /* ---- the orchard this line sits in ---- */
-  const soil = new THREE.Mesh(new THREE.PlaneGeometry(90,76), M.matte(0x2b2721));
-  soil.rotation.x = -Math.PI/2; soil.position.set(0, 0.012, -12);
+  const soil = new THREE.Mesh(new THREE.PlaneGeometry(200,200), M.matte(0x2b2721));
+  soil.rotation.x = -Math.PI/2; soil.position.set(0, 0.012, -30);
   soil.receiveShadow = true; s.add(soil);
   const barkM  = M.matte(0x4a3828);
   const leafM  = M.matte(0x2d5a34), leafM2 = M.matte(0x3a6e41);
