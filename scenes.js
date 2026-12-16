@@ -1656,10 +1656,16 @@ function buildPomo(v){
   for (let r=0;r<4;r++) for (let i=0;i<9;i++)
     pomTree(-23 + i*5.4 + rnd(-1,1), -8.5 - r*4.8 + rnd(-1.2,1.2), r === 0);
   // a far treeline, so the horizon recedes into something instead of a blank fade
-  const farM = M.matte(0x223c29);
-  for (let i=0;i<58;i++){
-    const blob = new THREE.Mesh(new THREE.ConeGeometry(rnd(4,8), rnd(10,19), 6), farM);
-    blob.position.set(-175 + i*6.2 + rnd(-2.5,2.5), rnd(2,5), -112 + rnd(-13,13));
+  // Flat and unlit, and out of the fog's reach: a lit, fogged treeline turned
+  // into pale peaks. This is a hand-picked haze tone instead, so it reads as a
+  // wooded ridge sitting on the horizon.
+  const farM = new THREE.MeshBasicMaterial({color:0x8fa9a4, fog:false});
+  const farG = new THREE.IcosahedronGeometry(1, 0);
+  for (let i=0;i<64;i++){
+    const blob = new THREE.Mesh(farG, farM);
+    const r = rnd(5,9.5);
+    blob.position.set(-190 + i*6 + rnd(-2.5,2.5), rnd(-1.5,0.6), -116 + rnd(-14,14));
+    blob.scale.set(r, r*rnd(0.4,0.62), r);
     blob.rotation.y = rnd(0,6);
     s.add(blob);
   }
