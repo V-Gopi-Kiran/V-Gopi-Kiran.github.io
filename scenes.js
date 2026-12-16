@@ -1168,7 +1168,7 @@ function so101(flip){
 
 function buildFold(v){
   const s = v.scene;
-  s.background = vGradient([[0,'#161a24'],[0.55,'#222836'],[1,'#39404f']]);
+  s.background = vGradient([[0,'#aeb6c0'],[0.55,'#c2c8cf'],[1,'#d2d6da']]);
   studio(s, {keyPos:[3,5,3], keyColor:0xffffff, keyI:1.55, sky:0xcddcf7, ground:0x262a33,
              hemi:0.42, fillColor:0xa8bfe8, fillI:0.38, shadowSize:4, shadowFar:20});
   v.target.set(0.3,1.05,-0.05); v.dist = 8.2; v.az = 0.16; v.elev = 0.31; v.swing = 0.22;
@@ -1193,7 +1193,7 @@ function buildFold(v){
   });
 
   /* ---------------- the room it all stands in ---------------- */
-  const RW = 13, RD = 12, RH = 2.9;
+  const RW = 13, RD = 12, RH = 3.0;
   const wallM = M.plastic(0xa9aba4, 0.92), dadoM = M.plastic(0x46505e, 0.85);
   function wall(w, x, z, ry){
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, RH), wallM);
@@ -1242,7 +1242,7 @@ function buildFold(v){
   }
 
   /* ---------------- a workbench between the cabinet and the window ---------------- */
-  const desk = new THREE.Group(); desk.position.set(-5.45, 0, -2.35);
+  const desk = new THREE.Group(); desk.position.set(-4.95, 0, -1.15);
   desk.rotation.y = Math.PI/2; s.add(desk);
   const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.055, 0.8), M.plastic(0x9c6f44, 0.72));
   dtop.position.y = 0.76; dtop.castShadow = true; dtop.receiveShadow = true; desk.add(dtop);
@@ -1279,11 +1279,11 @@ function buildFold(v){
   notes.position.set(0.66, 0.793, 0.1); notes.rotation.y = 0.22; desk.add(notes);
   // pegboard and tools above it
   const peg = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.78), M.plastic(0x4a5f6b, 0.85));
-  peg.position.set(-5.44, 1.55, -2.35); peg.rotation.y = Math.PI/2; s.add(peg);
+  peg.position.set(-5.2, 1.55, -1.15); peg.rotation.y = Math.PI/2; s.add(peg);
   [[-0.5,0.18,0xffc24a],[-0.18,0.12,0xd8552f],[0.16,0.2,0x7fd8ff],[0.48,0.14,0x6fe08a]]
     .forEach(([tz,th,col],i)=>{
       const tool = new THREE.Mesh(new THREE.BoxGeometry(0.05, th, 0.05), M.plastic(col, 0.5));
-      tool.position.set(-5.41, 1.62 - (i%2)*0.3, -2.35 + tz); s.add(tool);
+      tool.position.set(-5.17, 1.62 - (i%2)*0.3, -1.15 + tz); s.add(tool);
     });
 
   /* ---------------- odds and ends that stop it reading all grey ---------------- */
@@ -1307,7 +1307,7 @@ function buildFold(v){
   // a stack of blue totes by the right wall
   [0,1,2].forEach(k=>{
     const tote = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.3,0.46), M.plastic(k%2?0x2f6fb8:0x3b82cc, 0.6));
-    tote.position.set(5.6, 0.16 + k*0.31, -1.1); tote.rotation.y = 0.1*k;
+    tote.position.set(5.0, 0.16 + k*0.31, -3.1); tote.rotation.y = 0.1*k;
     tote.castShadow = true; s.add(tote);
   });
 
@@ -1421,7 +1421,7 @@ function buildFold(v){
   quadruped(-3.05, -3.35,  0.4);
   quadruped(-1.75, -3.15,  0.26);
   quadruped( 0.35, -3.45, -0.1);
-  turtlebot(-3.25, -0.15,  0.7, true);
+  turtlebot(-2.55,  0.95,  0.7, true);
   turtlebot( 3.45, -0.85, -0.85, false);
 
   /* ---------------- overhead camera rig ---------------- */
