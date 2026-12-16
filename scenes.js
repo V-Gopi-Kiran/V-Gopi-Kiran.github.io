@@ -357,7 +357,7 @@ function buildVineyard(v){
   const hubG  = new THREE.CylinderGeometry(0.2,0.2,0.4,12);
   const rimG  = new THREE.CylinderGeometry(0.27,0.27,0.3,14);
   const hubM  = M.metal(0xc3cada,0.3), rimM = M.paint(0xe0a21f,0.5);
-  const WHEEL_X = 1.04;
+  const WHEEL_X = 1.12;
   [[-WHEEL_X,1.0],[WHEEL_X,1.0],[-WHEEL_X,-0.95],[WHEEL_X,-0.95]].forEach(([x,z])=>{
     const w = new THREE.Group();
     const carcass = new THREE.Mesh(tyreG, tyreM);
@@ -380,18 +380,18 @@ function buildVineyard(v){
     // the tyre turns inside a cutout instead of inside the chassis
     const arch = new THREE.Group();
     arch.position.set(x, 0.47, z);
-    const AR = 0.63, SEG = 11;
+    const AR = 0.60, SEG = 12;
     for (let i=0;i<SEG;i++){
-      const a = Math.PI*0.07 + (i/(SEG-1))*Math.PI*0.86;
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.07, 0.21), bodyM);
+      const a = Math.PI*0.09 + (i/(SEG-1))*Math.PI*0.82;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.05, 0.19), bodyM);
       seg.position.set(0, Math.sin(a)*AR, Math.cos(a)*AR);
       seg.rotation.x = Math.PI/2 - a;
       seg.castShadow = true;
       arch.add(seg);
     }
-    const liner = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.46, 1.26),
+    const liner = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.52, 1.3),
                                  M.paint(0x24282f, 0.5));          // inner wall of the arch
-    liner.position.set(x > 0 ? -0.26 : 0.26, 0.78, z);
+    liner.position.set(x > 0 ? 0.88 : -0.88, 0.76, z);
     ugv.add(liner);
     ugv.add(arch);
   });
@@ -1418,7 +1418,7 @@ function buildPomo(v){
              hemi:0.45, fillColor:0x9db4de, fillI:0.42, shadowSize:11, shadowFar:40});
   v.target.set(0,1.1,0.9); v.dist = 22; v.az = 0.40; v.elev = 0.42; v.swing = 0.16;
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x171b23));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x241f1a));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
 
   const BY = 1.0, LEN = 13, WIDE = 1.2;
@@ -1428,8 +1428,8 @@ function buildPomo(v){
   const BELT_X1 = 4.9;
 
   /* ---- the orchard this line sits in ---- */
-  const soil = new THREE.Mesh(new THREE.PlaneGeometry(80,40), M.matte(0x2b2721));
-  soil.rotation.x = -Math.PI/2; soil.position.set(0, 0.012, -17);
+  const soil = new THREE.Mesh(new THREE.PlaneGeometry(90,76), M.matte(0x2b2721));
+  soil.rotation.x = -Math.PI/2; soil.position.set(0, 0.012, -12);
   soil.receiveShadow = true; s.add(soil);
   const barkM  = M.matte(0x4a3828);
   const leafM  = M.matte(0x2d5a34), leafM2 = M.matte(0x3a6e41);
@@ -1599,9 +1599,9 @@ function buildPomo(v){
   });
 
   /* ---- someone working the near tree into the infeed tray ---- */
-  pomTree(-10.4, 0.6, true);
-  const picker = new THREE.Group(); picker.position.set(-9.3, 0, 1.6);
-  picker.rotation.y = -0.4; s.add(picker);
+  pomTree(-10.5, 1.1, true);
+  const picker = new THREE.Group(); picker.position.set(-8.9, 0, 2.5);
+  picker.rotation.y = -0.75; picker.scale.setScalar(1.12); s.add(picker);
   const skinM = M.matte(0xc08a62), shirtM = M.matte(0x44709e), legM = M.matte(0x2c3140);
   const strawM = M.matte(0xd3bd82);
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.23,0.62,10), shirtM);
@@ -1825,7 +1825,7 @@ function buildPomo(v){
     else if (ph < 0.80){ swing = 0.6;                       picked.visible = false; }
     else { swing = 0.6 - 0.6*ease((ph-0.80)/0.20);          picked.visible = false; }
     armPivot.rotation.z = swing;
-    picker.rotation.y = -0.4 + Math.sin(ph*Math.PI*2)*0.2;
+    picker.rotation.y = -0.75 + Math.sin(ph*Math.PI*2)*0.22;
 
     heap.forEach((pg,i)=>{ pg.rotation.y += dt*0.12*(i%2?1:-1); });
     flashPlane.material.opacity = damp(flashPlane.material.opacity, flashing ? 0.55 : 0, 9, dt);
