@@ -1171,7 +1171,7 @@ function buildFold(v){
   s.background = vGradient([[0,'#aeb6c0'],[0.55,'#c2c8cf'],[1,'#d2d6da']]);
   studio(s, {keyPos:[3,5,3], keyColor:0xffffff, keyI:1.55, sky:0xcddcf7, ground:0x262a33,
              hemi:0.42, fillColor:0xa8bfe8, fillI:0.38, shadowSize:4, shadowFar:20});
-  v.target.set(0.3,1.05,-0.05); v.dist = 8.2; v.az = 0.16; v.elev = 0.31; v.swing = 0.22;
+  v.target.set(0.3,1.05,-0.05); v.dist = 8.2; v.az = 0.165; v.elev = 0.201; v.swing = 0.22;
 
   /* bench */
   const TY = 0.52;
