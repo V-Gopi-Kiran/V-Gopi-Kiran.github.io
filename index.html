@@ -18,7 +18,7 @@
 <style>
 :root{--page:#05070b;--ink:#f2f6ff;--dim:#a9b7d4;--faint:#6b789a;--line:rgba(150,175,230,.18);--card:rgba(17,22,36,.6);--panel:#0c1017;--accent:#7fd8ff}
 *{box-sizing:border-box}
-html{background:var(--page);scroll-behavior:smooth;scroll-snap-type:y mandatory;scroll-padding-top:0}
+html{background:var(--page);scroll-behavior:smooth;scroll-padding-top:0}
 body{margin:0;background:transparent;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
@@ -69,7 +69,7 @@ a{color:inherit}
 
 <!-- ============================ HERO ============================ -->
 <style>
-#hero{min-height:100vh;display:flex;align-items:center;padding:92px 0 34px;position:relative;scroll-snap-align:start;scroll-snap-stop:always}
+#hero{min-height:100vh;display:flex;align-items:center;padding:92px 0 34px;position:relative}
 #hero .eyebrow{font-size:11px;letter-spacing:2.6px;text-transform:uppercase;color:var(--accent);margin-bottom:16px;opacity:0;animation:rise .8s .1s forwards}
 #hero h1{font-size:clamp(38px,7.2vw,88px);line-height:.96;letter-spacing:-2.4px;margin:0;font-weight:700;opacity:0;animation:rise .9s .2s forwards}
 #hero h1 em{font-style:normal;color:var(--faint)}
@@ -98,7 +98,7 @@ a{color:inherit}
 
 <!-- ============================ CHAPTERS ============================ -->
 <style>
-.chapter{padding:34px 0;scroll-snap-align:center;scroll-snap-stop:always}
+.chapter{padding:34px 0}
 .chapter .wrap{display:grid;grid-template-columns:1.62fr 1fr;gap:34px;align-items:stretch}
 .chapter:nth-of-type(even) .wrap{grid-template-columns:1fr 1.62fr}
 .chapter:nth-of-type(even) .stage{order:2}
@@ -149,8 +149,7 @@ a{color:inherit}
 .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
 .reveal.in{opacity:1;transform:none}
 @media (max-width:980px){
-  html{scroll-snap-type:none}
-  .chapter{padding:24px 0 48px;scroll-snap-align:none}
+  .chapter{padding:24px 0 48px}
   .chapter .wrap,.chapter:nth-of-type(even) .wrap{grid-template-columns:1fr;gap:18px}
   .chapter:nth-of-type(even) .stage{order:0}
   .stage{height:46vh;min-height:290px}
@@ -312,7 +311,7 @@ a{color:inherit}
 
 <!-- ============================ PUBLICATIONS ============================ -->
 <style>
-#pubs{padding:72px 0 28px;position:relative;z-index:2;scroll-snap-align:start}
+#pubs{padding:72px 0 28px;position:relative;z-index:2}
 #pubs .head{margin-bottom:34px}
 #pubs h2.big{font-size:clamp(28px,4.4vw,48px);letter-spacing:-1.7px;margin:0 0 10px}
 #pubs .sub{color:var(--dim);font-size:14.8px;line-height:1.68;max-width:600px;margin:0}
@@ -327,7 +326,7 @@ a{color:inherit}
 .puball{display:inline-flex;align-items:center;gap:10px;margin-top:24px;font-size:13.6px;color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:13px 20px;border-radius:12px;transition:border-color .2s,background .2s}
 .puball:hover{border-color:var(--accent);background:rgba(127,216,255,.06)}
 @media (max-width:1100px){.pubgrid{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:700px){.pubgrid{grid-template-columns:1fr}#pubs{padding:48px 0 20px;scroll-snap-align:none}}
+@media (max-width:700px){.pubgrid{grid-template-columns:1fr}#pubs{padding:48px 0 20px}}
 </style>
 <section id="pubs"><div class="wrap">
   <div class="head reveal">
@@ -384,7 +383,7 @@ a{color:inherit}
 
 <!-- ============================ MORE ============================ -->
 <style>
-#more{padding:40px 0 20px;position:relative;z-index:2;scroll-snap-align:start}
+#more{padding:40px 0 20px;position:relative;z-index:2}
 #more h2.big{font-size:clamp(30px,5vw,56px);letter-spacing:-1.8px;margin:0 0 10px}
 #more .sub{color:var(--dim);font-size:15.5px;max-width:560px;line-height:1.7;margin:0 0 54px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
@@ -459,7 +458,7 @@ a{color:inherit}
 
 <!-- ============================ FOOTER ============================ -->
 <style>
-footer{margin-top:110px;border-top:1px solid var(--line);padding:70px 0 60px;position:relative;z-index:2;scroll-snap-align:start}
+footer{margin-top:110px;border-top:1px solid var(--line);padding:70px 0 60px;position:relative;z-index:2}
 footer .big{font-size:clamp(28px,5.4vw,58px);letter-spacing:-2px;margin:0 0 18px;line-height:1.02}
 footer a.em{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(127,216,255,.3)}
 footer a.em:hover{border-color:var(--accent)}
@@ -474,7 +473,7 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=20"></script>
-<script src="scenes.js?v=20"></script>
+<script src="engine.js?v=21"></script>
+<script src="scenes.js?v=21"></script>
 </body>
 </html>

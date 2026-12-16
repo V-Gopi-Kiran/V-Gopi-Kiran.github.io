@@ -343,13 +343,13 @@ function buildVineyard(v){
   const batt = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 1.5), darkM);
   batt.position.set(0, 1.12, 0.25); batt.castShadow = true; ugv.add(batt);
   // mast + stereo camera at the front, lidar on the roof
-  const mast = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.95,0.08), M.metal(0x9aa2b2,0.3));
-  mast.position.set(0, 1.55, -1.15); ugv.add(mast);
+  const mast = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.48,0.08), M.metal(0x9aa2b2,0.3));
+  mast.position.set(0, 1.315, -1.15); ugv.add(mast);
   const camBar = new THREE.Mesh(new THREE.BoxGeometry(0.72,0.15,0.13), darkM);
-  camBar.position.set(0, 2.10, -1.17); camBar.castShadow = true; ugv.add(camBar);
+  camBar.position.set(0, 1.62, -1.17); camBar.castShadow = true; ugv.add(camBar);
   [-0.25,0.25].forEach(x=>{
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.05,14), M.metal(0x11141a,0.15));
-    lens.rotation.x = Math.PI/2; lens.position.set(x, 2.10, -1.24); ugv.add(lens);
+    lens.rotation.x = Math.PI/2; lens.position.set(x, 1.62, -1.24); ugv.add(lens);
   });
   const lidar = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.2,18), darkM);
   lidar.position.set(0, 1.45, -0.25); ugv.add(lidar);
@@ -625,23 +625,71 @@ function buildDrone(v){
   terrain.rotation.x = -Math.PI/2; terrain.receiveShadow = true; s.add(terrain);
   mark(terrain, 'cold');
 
-  /* trees */
+  /* Where everything that matters stands. The trees are placed around these,
+     so nothing important can end up behind a canopy. */
+  const FIRE_A = [-19,-16], FIRE_B = [1,-21], CAMP = [-4.6, 6.2];
+
+  /* Trees. These used to be placed at random, which meant every reload was a
+     fresh roll of the dice on whether a canopy sat in front of the drone, the
+     person, the tent or a fire. Now the layout is fixed, and every candidate
+     is tested against the sightline from the camera to each of those before
+     it is allowed to stay. */
   const trunkG = new THREE.CylinderGeometry(0.15,0.25,1.9,6);
   const crownG = new THREE.ConeGeometry(1.45,4.0,7);
   const trunkM = M.matte(0x3a2a22), crownM = new THREE.MeshStandardMaterial({color:0x24401f, roughness:1, flatShading:true});
-  const trunks = new THREE.InstancedMesh(trunkG, trunkM, 90);
-  const crowns = new THREE.InstancedMesh(crownG, crownM, 90);
+  const TREES = 90;
+  const trunks = new THREE.InstancedMesh(trunkG, trunkM, TREES);
+  const crowns = new THREE.InstancedMesh(crownG, crownM, TREES);
   crowns.castShadow = true;
-  const d2 = new THREE.Object3D();
-  for (let i=0;i<90;i++){
-    let x = rnd(-42,42), z = rnd(-42,42);
-    if (Math.hypot(x,z) < 11){ x += 15; z += 12; }
-    const h = heightAt(x,z), sc = rnd(0.7,1.5);
-    d2.position.set(x, h + 0.95*sc, z); d2.scale.setScalar(sc); d2.rotation.set(0,rnd(0,6),0); d2.updateMatrix();
-    trunks.setMatrixAt(i, d2.matrix);
-    d2.position.y = h + 3.4*sc; d2.updateMatrix();   // canopy base overlaps the trunk top
-    crowns.setMatrixAt(i, d2.matrix);
+
+  // a fixed sequence, so the wood looks the same on every visit
+  let seed = 20261216 >>> 0;
+  const rr = (a,b)=>{ seed = (seed*1664525 + 1013904223) >>> 0; return a + (seed/4294967296)*(b-a); };
+
+  // the camera positions this scene can ever be at, across its whole swing
+  const CAMS = [];
+  for (let k=-1;k<=1;k+=0.5){
+    const az = 0.45 + k*0.30, el = 0.38, D = 33;
+    CAMS.push([Math.sin(az)*Math.cos(el)*D, 4.5 + Math.sin(el)*D, -1 + Math.cos(az)*Math.cos(el)*D]);
   }
+  // what must stay visible: the two fires, the camp, and the whole search box
+  // at both head height and drone height
+  const SUBJECTS = [[FIRE_A[0],2.5,FIRE_A[1]], [FIRE_B[0],2.5,FIRE_B[1]], [CAMP[0],1.6,CAMP[1]]];
+  for (let bx=-8; bx<=8; bx+=4) for (let bz=-9; bz<=4; bz+=4.3)
+    { SUBJECTS.push([bx,1.8,bz]); SUBJECTS.push([bx,7.5,bz]); }
+
+  function blocksAnything(x, z, sc){
+    const topY = heightAt(x,z) + 5.6*sc, clearR = 1.45*sc + 1.0;
+    for (const C of CAMS){
+      if (Math.hypot(C[0]-x, C[2]-z) < 13) return true;       // right in front of the lens
+      for (const S of SUBJECTS){
+        const dx = S[0]-C[0], dy = S[1]-C[1], dz = S[2]-C[2];
+        for (let t=0.04; t<1; t+=0.035){
+          const px = C[0]+dx*t, py = C[1]+dy*t, pz = C[2]+dz*t;
+          if (py > topY) continue;                            // the ray passes over the canopy
+          if (Math.hypot(px-x, pz-z) < clearR) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  const d2 = new THREE.Object3D();
+  let placed = 0;
+  for (let guard=0; guard<4000 && placed<TREES; guard++){
+    const x = rr(-42,42), z = rr(-42,42), sc = rr(0.7,1.5);
+    if (Math.hypot(x,z) < 11) continue;
+    if (blocksAnything(x, z, sc)) continue;
+    const h = heightAt(x,z);
+    d2.position.set(x, h + 0.95*sc, z); d2.scale.setScalar(sc);
+    d2.rotation.set(0, rr(0,6), 0); d2.updateMatrix();
+    trunks.setMatrixAt(placed, d2.matrix);
+    d2.position.y = h + 3.4*sc; d2.updateMatrix();   // canopy base overlaps the trunk top
+    crowns.setMatrixAt(placed, d2.matrix);
+    placed++;
+  }
+  trunks.count = crowns.count = placed;
+  v.__trees = placed;
   s.add(trunks, crowns); mark(trunks,'cool'); mark(crowns,'cool');
 
   /* the missing person */
@@ -730,7 +778,7 @@ function buildDrone(v){
   /* the camp they walked away from, which is why anyone is out here */
   {
     const camp = new THREE.Group();
-    const cx = -4.6, cz = 6.2;
+    const cx = CAMP[0], cz = CAMP[1];
     // ridge pointed at the camera, so the gable end gives it away as a tent
     camp.position.set(cx, heightAt(cx, cz), cz); camp.rotation.y = -1.12;
     camp.scale.setScalar(1.5); s.add(camp);
@@ -779,7 +827,7 @@ function buildDrone(v){
 
   /* two burning sites in the distance, so the sweep reads as a real callout */
   const fires = [];
-  [[-19, -16], [1, -21]].forEach(([fx, fz])=>{
+  [FIRE_A, FIRE_B].forEach(([fx, fz])=>{
     const grp = new THREE.Group();
     grp.position.set(fx, heightAt(fx, fz), fz); s.add(grp);
     const scorch = new THREE.Mesh(new THREE.CircleGeometry(3.6, 20),
@@ -1037,11 +1085,12 @@ function buildFold(v){
   const N = 17, W = 0.95, D = 1.15;
   const XL = -W/2, XR = W/2, ZN = -D/2 + 0.12, ZF = ZN + D, ZM = (ZN + ZF)/2;
   const MID = (N-1) >> 1;                                   // the crease row
+  const REST = 0.011;                                       // the weave sits proud of the bench
   const BX0 = -1.42, BX1 = 1.42, BZ0 = -0.84, BZ1 = 0.84;   // bench footprint
 
   const rest = [], P = [];
   for (let j=0;j<N;j++) for (let i=0;i<N;i++){
-    const x = XL + (i/(N-1))*W, z = ZN + (j/(N-1))*D, y = TY + 0.004;
+    const x = XL + (i/(N-1))*W, z = ZN + (j/(N-1))*D, y = TY + REST;
     P.push({x,y,z,px:x,py:y,pz:z,pin:null,i,j,lay:0});
     rest.push(x,y,z);
   }
@@ -1068,6 +1117,13 @@ function buildFold(v){
     envMap:ENVMAP, envMapIntensity:0.18,
     polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}));
   cloth.castShadow = true; cloth.receiveShadow = true; s.add(cloth);
+  // a second shell just under the first gives the sheet real thickness, so it
+  // still reads as cloth when the camera drops to table level
+  const clothUnder = new THREE.Mesh(cGeo, new THREE.MeshStandardMaterial({
+    color:0x8e1109, roughness:0.82, metalness:0.0, side:THREE.DoubleSide,
+    envMap:ENVMAP, envMapIntensity:0.1}));
+  clothUnder.position.y = -REST;
+  clothUnder.receiveShadow = true; s.add(clothUnder);
 
   /* Cloth has thickness, so a folded layer should rest ON the one below rather
      than inside it — coincident faces are what made the overlap flicker.
@@ -1121,7 +1177,7 @@ function buildFold(v){
       }
       for (const p of P){
         if (p.pin) continue;
-        const fl = TY + 0.004 + (p.lay||0)*THICK;
+        const fl = TY + REST + (p.lay||0)*THICK;
         if (p.y < fl) p.y = fl;
         if (p.y < fl + 0.041){                 // resting on the bench, or on a layer below it
           p.px = p.x - (p.x - p.px)*0.42;

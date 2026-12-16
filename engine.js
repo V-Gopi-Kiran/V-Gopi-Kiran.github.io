@@ -316,7 +316,7 @@ function initChrome(){
   document.querySelectorAll('section[id]').forEach(s=> spy.observe(s));
 
   addEventListener('scroll', ()=> nav.classList.toggle('stuck', scrollY > 30), {passive:true});
-  initSectionSnap();
+  // initSectionSnap();   // snapping parked while we debug the scenes — plain scrolling for now
 }
 
 /* One flick = exactly one section, and it has to feel immediate.
