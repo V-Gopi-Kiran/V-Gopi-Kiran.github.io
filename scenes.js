@@ -1242,8 +1242,8 @@ function buildFold(v){
   }
 
   /* ---------------- a workbench between the cabinet and the window ---------------- */
-  const desk = new THREE.Group(); desk.position.set(-4.95, 0, -1.15);
-  desk.rotation.y = Math.PI/2; s.add(desk);
+  const desk = new THREE.Group(); desk.position.set(-3.45, 0, -5.25);
+  desk.rotation.y = 0.1; s.add(desk);
   const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.055, 0.8), M.plastic(0x9c6f44, 0.72));
   dtop.position.y = 0.76; dtop.castShadow = true; dtop.receiveShadow = true; desk.add(dtop);
   [[-0.95,-0.33],[0.95,-0.33],[-0.95,0.33],[0.95,0.33]].forEach(([lx,lz])=>{
@@ -1279,11 +1279,11 @@ function buildFold(v){
   notes.position.set(0.66, 0.793, 0.1); notes.rotation.y = 0.22; desk.add(notes);
   // pegboard and tools above it
   const peg = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.78), M.plastic(0x4a5f6b, 0.85));
-  peg.position.set(-5.2, 1.55, -1.15); peg.rotation.y = Math.PI/2; s.add(peg);
+  peg.position.set(-3.45, 1.62, -RD/2 + 0.05); s.add(peg);
   [[-0.5,0.18,0xffc24a],[-0.18,0.12,0xd8552f],[0.16,0.2,0x7fd8ff],[0.48,0.14,0x6fe08a]]
-    .forEach(([tz,th,col],i)=>{
+    .forEach(([tx,th,col],i)=>{
       const tool = new THREE.Mesh(new THREE.BoxGeometry(0.05, th, 0.05), M.plastic(col, 0.5));
-      tool.position.set(-5.17, 1.62 - (i%2)*0.3, -1.15 + tz); s.add(tool);
+      tool.position.set(-3.45 + tx, 1.72 - (i%2)*0.3, -RD/2 + 0.09); s.add(tool);
     });
 
   /* ---------------- odds and ends that stop it reading all grey ---------------- */
@@ -1307,7 +1307,7 @@ function buildFold(v){
   // a stack of blue totes by the right wall
   [0,1,2].forEach(k=>{
     const tote = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.3,0.46), M.plastic(k%2?0x2f6fb8:0x3b82cc, 0.6));
-    tote.position.set(5.0, 0.16 + k*0.31, -3.1); tote.rotation.y = 0.1*k;
+    tote.position.set(4.35, 0.16 + k*0.31, -4.3); tote.rotation.y = 0.1*k;
     tote.castShadow = true; s.add(tote);
   });
 
