@@ -133,15 +133,15 @@ a{color:inherit}
 .copy::-webkit-scrollbar-thumb{background:rgba(150,175,230,.25);border-radius:3px}
 .copy::-webkit-scrollbar-track{background:transparent}
 .copy .num{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:2.4px;color:var(--a);text-transform:uppercase;margin-bottom:16px}
-.copy h2{font-size:clamp(28px,4vw,46px);line-height:1.04;letter-spacing:-1.4px;margin:0 0 6px}
-.copy .role{font-size:15.5px;color:var(--ink);opacity:.92}
+.copy h2{font-size:clamp(26px,3.2vw,38px);line-height:1.06;letter-spacing:-1.1px;margin:0 0 5px}
+.copy .role{font-size:14.6px;color:var(--ink);opacity:.92}
 .copy .when{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--faint);margin-top:7px}
-.copy p{font-size:15.3px;line-height:1.74;color:var(--dim);margin:22px 0 0;max-width:560px}
-.copy .pts{list-style:none;margin:26px 0 0;padding:0}
-.copy .pts li{position:relative;padding-left:20px;margin-bottom:13px;font-size:14.9px;line-height:1.64;color:#dbe3f5}
+.copy p{font-size:14.4px;line-height:1.66;color:var(--dim);margin:18px 0 0}
+.copy .pts{list-style:none;margin:20px 0 0;padding:0}
+.copy .pts li{position:relative;padding-left:19px;margin-bottom:10px;font-size:14.1px;line-height:1.55;color:#dbe3f5}
 .copy .pts li:before{content:"";position:absolute;left:0;top:9px;width:7px;height:7px;border-radius:2px;background:var(--a)}
-.copy .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:28px}
-.copy .chip{font-family:"JetBrains Mono",monospace;font-size:11px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--dim)}
+.copy .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
+.copy .chip{font-family:"JetBrains Mono",monospace;font-size:10.4px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;color:var(--dim)}
 .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
 .reveal.in{opacity:1;transform:none}
 @media (max-width:980px){
@@ -172,13 +172,12 @@ a{color:inherit}
       <h2>Bullwork Mobility</h2>
       <div class="role">Robotics Engineer · autonomous electric UGVs</div>
       <div class="when">~2 years · Bangalore, India</div>
-      <p>Electric ground vehicles that have to hold a line between two rows of vines, in dust, on a slope, with GPS that comes and goes. The interesting part was never the demo — it was the hundredth row.</p>
+      <p>Electric ground vehicles holding a line between two rows of vines, in dust, on a slope, with GPS that comes and goes. The interesting part was never the demo — it was the hundredth row.</p>
       <ul class="pts">
         <li>Autonomy stack in ROS 2: Nav2 planning (Dijkstra, A*), waypoint following, EKF localisation fusing wheel odometry, IMU and GNSS.</li>
         <li>Stereo vision from scratch: calibrating monocular RTSP cameras, then triangulation. Also ran ZED X and ZED 2i on Jetson.</li>
         <li>YOLOv8 on Jetson Nano and a Mask R-CNN pipeline for grape growth monitoring, inside the board's thermal and memory budget.</li>
-        <li>Tuned PID control across skid-steer and Ackermann platforms — the same stack, two very different vehicles.</li>
-        <li>Validated in Gazebo Classic, Ignition and Isaac Sim before it touched a field.</li>
+        <li>Tuned PID control across skid-steer and Ackermann platforms — same stack, two very different vehicles — and validated it all in Gazebo and Isaac Sim before it touched a field.</li>
       </ul>
       <div class="chips"><div class="chip">ROS 2</div><div class="chip">Nav2</div><div class="chip">EKF</div><div class="chip">YOLOv8</div><div class="chip">Mask R-CNN</div><div class="chip">Stereo vision</div><div class="chip">Jetson</div><div class="chip">Isaac Sim</div></div>
     </div>
@@ -294,7 +293,7 @@ a{color:inherit}
       <h2>PomoGrader</h2>
       <div class="role">Three-camera pomegranate grading line · patent 202541015180</div>
       <div class="when">Patent filed · three publications</div>
-      <p>Fruit enters a lit tunnel, three Raspberry Pi cameras see it from three angles at once, and a model decides its grade before it has travelled a metre. Three solenoids downstream do the only thing that actually matters to a packhouse: put it in the right crate.</p>
+      <p>Fruit enters a lit tunnel, three Raspberry Pi cameras see it from three angles at once, and a model grades it before it has travelled a metre. Three solenoids then do the only thing a packhouse cares about: put it in the right crate.</p>
       <ul class="pts">
         <li>Three synchronised Pi cameras in a light box, so fruit is classified from every side, not one lucky view.</li>
         <li>HOG, LBP and Gabor features fused with a transformer-augmented model — the classical half is what survives on a Pi.</li>
