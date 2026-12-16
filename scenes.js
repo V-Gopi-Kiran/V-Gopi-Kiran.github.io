@@ -70,30 +70,31 @@ function conveyor(len, wide, y, legs){
   return {group:g, tex, y};
 }
 
-/* dusk sky: gradient, sun and a few cloud streaks, painted once */
+/* dusk sky: no sun, just graded colour and soft cloud banding */
 function skyTexture(){
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
   const g = c.getContext('2d');
   const grd = g.createLinearGradient(0,0,0,512);
-  grd.addColorStop(0.00,'#121029');   // zenith
-  grd.addColorStop(0.26,'#2f2347');
-  grd.addColorStop(0.40,'#6d4055');
-  grd.addColorStop(0.48,'#b9644a');
-  grd.addColorStop(0.52,'#e89355');   // horizon
-  grd.addColorStop(0.58,'#f7bd76');
-  grd.addColorStop(1.00,'#6d4631');
+  grd.addColorStop(0.00,'#0b0a1c');   // zenith
+  grd.addColorStop(0.20,'#181433');
+  grd.addColorStop(0.35,'#2f2447');
+  grd.addColorStop(0.45,'#4d3252');
+  grd.addColorStop(0.51,'#6f4252');   // horizon haze
+  grd.addColorStop(0.56,'#8a5450');
+  grd.addColorStop(0.64,'#6d4740');
+  grd.addColorStop(1.00,'#33262a');
   g.fillStyle = grd; g.fillRect(0,0,1024,512);
-  const sx = 310, sy = 252;
-  const sun = g.createRadialGradient(sx,sy,0,sx,sy,170);
-  sun.addColorStop(0.00,'rgba(255,248,222,1)');
-  sun.addColorStop(0.10,'rgba(255,232,172,0.95)');
-  sun.addColorStop(0.40,'rgba(255,176,96,0.32)');
-  sun.addColorStop(1.00,'rgba(255,150,80,0)');
-  g.fillStyle = sun; g.fillRect(sx-170,sy-170,340,340);
-  for (let i=0;i<16;i++){
-    const y = 150 + Math.random()*110, w = 150 + Math.random()*380, h = 7 + Math.random()*15;
-    g.globalAlpha = 0.18 + Math.random()*0.32;
-    g.fillStyle = i%3 ? '#f0b98e' : '#c68fa0';
+  // broad colour wash so the sky is not a flat ramp
+  [['#3c2a63',0.16,120],['#7a3f63',0.12,230],['#9c5a54',0.10,275]].forEach(([col,a,y])=>{
+    const w = g.createRadialGradient(512,y,0,512,y,620);
+    w.addColorStop(0, col); w.addColorStop(1,'rgba(0,0,0,0)');
+    g.globalAlpha = a; g.fillStyle = w; g.fillRect(0,0,1024,512);
+  });
+  // cloud banding
+  for (let i=0;i<18;i++){
+    const y = 170 + Math.random()*110, w = 180 + Math.random()*420, h = 5 + Math.random()*13;
+    g.globalAlpha = 0.10 + Math.random()*0.18;
+    g.fillStyle = i%3 ? '#9b7390' : '#b0836d';
     g.beginPath(); g.ellipse(Math.random()*1024, y, w/2, h, 0, 0, Math.PI*2); g.fill();
   }
   g.globalAlpha = 1;
@@ -108,12 +109,12 @@ function skyTexture(){
 function buildVineyard(v){
   const s = v.scene;
   s.background = vGradient([[0,'#1a1726'],[0.38,'#3b2a3d'],[0.68,'#8a5340'],[0.88,'#d08a4e'],[1,'#f0b065']]);
-  s.fog = new THREE.Fog(0x7d5243, 30, 86);
+  s.fog = new THREE.Fog(0x5d4248, 28, 84);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24),
     new THREE.MeshBasicMaterial({map: skyTexture(), side: THREE.BackSide, fog: false}));
   s.add(sky);
-  studio(s, {keyPos:[16,11,-14], keyColor:0xffcf9a, keyI:2.7, sky:0xffb784, ground:0x241f22,
-             hemi:0.52, fillColor:0x7d9ad8, fillI:0.5, shadowSize:16, shadowFar:70});
+  studio(s, {keyPos:[16,13,-14], keyColor:0xffc2a4, keyI:1.55, sky:0xc49ba8, ground:0x241f22,
+             hemi:0.62, fillColor:0x8fa6d8, fillI:0.55, shadowSize:16, shadowFar:70});
   v.target.set(0,1.7,1.0); v.dist = 16.0; v.az = -0.14; v.elev = 0.30; v.swing = 0.10;
 
   /* soil */
@@ -208,6 +209,22 @@ function buildVineyard(v){
   lidarTop.position.set(0, 1.57, -0.25); ugv.add(lidarTop);
   const hitch = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.14,0.4), M.metal(0x6a7284,0.4));
   hitch.position.set(0, 0.55, 1.6); ugv.add(hitch);
+
+  // headlights
+  const headlamps = [];
+  [-0.62, 0.62].forEach(x=>{
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.21,0.09), darkM);
+    housing.position.set(x, 0.74, -1.47); ugv.add(housing);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.25,0.14,0.05), M.glow(0xfff3d2, 2.8));
+    lamp.position.set(x, 0.74, -1.52); ugv.add(lamp); headlamps.push(lamp);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.8, 4.4, 14, 1, true),
+      new THREE.MeshBasicMaterial({color:0xffeec2, transparent:true, opacity:0.06,
+        depthWrite:false, side:THREE.DoubleSide}));
+    beam.rotation.x = Math.PI/2;              // apex at the lamp, opening forward
+    beam.position.set(x, 0.72, -3.72); ugv.add(beam);
+  });
+  const lampGlow = new THREE.PointLight(0xffe7bb, 0.8, 9, 2);
+  lampGlow.position.set(0, 0.8, -2.2); ugv.add(lampGlow);
 
   const wheels = [], trailerWheels = [];
   const tyreM = M.rubber(0x191c23);
@@ -690,7 +707,7 @@ function buildFold(v){
   s.background = vGradient([[0,'#161a24'],[0.55,'#222836'],[1,'#39404f']]);
   studio(s, {keyPos:[3,5,3], keyColor:0xffffff, keyI:1.55, sky:0xcddcf7, ground:0x262a33,
              hemi:0.42, fillColor:0xa8bfe8, fillI:0.38, shadowSize:4, shadowFar:20});
-  v.target.set(0,0.92,0.02); v.dist = 5.0; v.az = 0.1; v.elev = 0.44; v.swing = 0.40;
+  v.target.set(0,0.90,0.06); v.dist = 5.4; v.az = 0.1; v.elev = 0.44; v.swing = 0.38;
 
   /* bench */
   const TY = 0.52;
@@ -725,7 +742,7 @@ function buildFold(v){
   oLed.position.set(0.085, TY + 1.5, 0.06); s.add(oLed);
 
   /* ---------------- cloth ---------------- */
-  const N = 13, W = 0.92, D = 0.74;
+  const N = 15, W = 0.95, D = 1.15;
   const XL = -W/2, XR = W/2, ZN = -D/2 + 0.12, ZF = ZN + D, ZM = (ZN + ZF)/2;
   const MID = (N-1) >> 1;                                   // the crease row
   const BX0 = -1.42, BX1 = 1.42, BZ0 = -0.84, BZ1 = 0.84;   // bench footprint
@@ -815,12 +832,12 @@ function buildFold(v){
   const V = (x,y,z)=> new THREE.Vector3(x,y,z);
   const FOLDS = [
     // single thickness: one corner each
-    { label:'fold 1 of 2 · near edge to far edge', arc:0.40,
+    { label:'fold 1 of 2 · near edge to far edge', arc:0.52,
       a:{ps:[idx(0,0)],              t:V(XL, TY+0.014, ZF)},
       b:{ps:[idx(N-1,0)],            t:V(XR, TY+0.014, ZF)} },
     // now doubled: take the crease edge (row MID, both layers meet there) and
     // carry it to the far edge again — in half, then in half the same way
-    { label:'fold 2 of 2 · crease edge to far edge', arc:0.30,
+    { label:'fold 2 of 2 · crease edge to far edge', arc:0.38,
       a:{ps:[idx(0,MID)],            t:V(XL, TY+0.020, ZF+0.02)},
       b:{ps:[idx(N-1,MID)],          t:V(XR, TY+0.020, ZF+0.02)} }
   ];

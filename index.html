@@ -18,7 +18,7 @@
 <style>
 :root{--page:#05070b;--ink:#f2f6ff;--dim:#a9b7d4;--faint:#6b789a;--line:rgba(150,175,230,.18);--card:rgba(17,22,36,.6);--panel:#0c1017;--accent:#7fd8ff}
 *{box-sizing:border-box}
-html{background:var(--page);scroll-behavior:smooth;scroll-snap-type:y proximity;scroll-padding-top:74px}
+html{background:var(--page);scroll-behavior:smooth;scroll-snap-type:y mandatory;scroll-padding-top:0}
 body{margin:0;background:transparent;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
@@ -68,7 +68,7 @@ a{color:inherit}
 
 <!-- ============================ HERO ============================ -->
 <style>
-#hero{min-height:92vh;display:flex;align-items:center;padding:120px 0 60px;position:relative}
+#hero{min-height:92vh;display:flex;align-items:center;padding:120px 0 60px;position:relative;scroll-snap-align:start}
 #hero .eyebrow{font-size:11px;letter-spacing:2.6px;text-transform:uppercase;color:var(--accent);margin-bottom:22px;opacity:0;animation:rise .8s .1s forwards}
 #hero h1{font-size:clamp(42px,8.2vw,104px);line-height:.95;letter-spacing:-3px;margin:0;font-weight:700;opacity:0;animation:rise .9s .2s forwards}
 #hero h1 em{font-style:normal;color:var(--faint)}
@@ -97,7 +97,7 @@ a{color:inherit}
 
 <!-- ============================ CHAPTERS ============================ -->
 <style>
-.chapter{padding:34px 0;scroll-snap-align:center}
+.chapter{padding:34px 0;scroll-snap-align:center;scroll-snap-stop:always}
 .chapter .wrap{display:grid;grid-template-columns:1.62fr 1fr;gap:34px;align-items:stretch}
 .chapter:nth-of-type(even) .wrap{grid-template-columns:1fr 1.62fr}
 .chapter:nth-of-type(even) .stage{order:2}
@@ -307,7 +307,7 @@ a{color:inherit}
 
 <!-- ============================ MORE ============================ -->
 <style>
-#more{padding:40px 0 20px;position:relative;z-index:2}
+#more{padding:40px 0 20px;position:relative;z-index:2;scroll-snap-align:start}
 #more h2.big{font-size:clamp(30px,5vw,56px);letter-spacing:-1.8px;margin:0 0 10px}
 #more .sub{color:var(--dim);font-size:15.5px;max-width:560px;line-height:1.7;margin:0 0 54px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
@@ -382,7 +382,7 @@ a{color:inherit}
 
 <!-- ============================ FOOTER ============================ -->
 <style>
-footer{margin-top:110px;border-top:1px solid var(--line);padding:70px 0 60px;position:relative;z-index:2}
+footer{margin-top:110px;border-top:1px solid var(--line);padding:70px 0 60px;position:relative;z-index:2;scroll-snap-align:start}
 footer .big{font-size:clamp(28px,5.4vw,58px);letter-spacing:-2px;margin:0 0 18px;line-height:1.02}
 footer a.em{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(127,216,255,.3)}
 footer a.em:hover{border-color:var(--accent)}
