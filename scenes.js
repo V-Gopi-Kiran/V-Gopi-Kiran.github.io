@@ -734,8 +734,8 @@ function buildDrone(v){
   // so trees beyond that are always behind the subjects and can never hide one
   // — no sightline test needed, and the distance reads as real forest.
   for (let guard=0; guard<9000 && placed<ALL_TREES; guard++){
-    const x = rr(-105,105), z = rr(-105,-30), sc = rr(0.75,1.6);
-    if (Math.hypot(x,z) > 108) continue;
+    const x = rr(-62,62), z = rr(-62,-28), sc = rr(0.75,1.5);
+    if (Math.hypot(x,z) > 66) continue;      // stay well inside the terrain
     plant(x, z, sc);
   }
   trunks.count = crowns.count = placed;
@@ -1663,7 +1663,7 @@ function buildPomo(v){
   s.background = vGradient([[0,'#1a56b4'],[0.5,'#6fb0e4'],[1,'#bedbe8']]);
   studio(s, {keyPos:[-17,8.5,7], keyColor:0xffdcaa, keyI:2.5, sky:0xa6d2ff, ground:0x7a5e3c,
              hemi:0.6, fillColor:0xbcd8ff, fillI:0.34, shadowSize:18, shadowFar:70});
-  v.target.set(-0.9,1.1,0.9); v.dist = 21; v.az = 0.40; v.elev = 0.19; v.swing = 0.16;
+  v.target.set(-1.4,2.0,1.1); v.dist = 21; v.az = 0.40; v.elev = 0.49; v.swing = 0.16;
   // a dome rather than fog: the ground then meets a clean skyline, with none of
   // the white haze band that a fogged horizon was leaving behind
   const dome = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24),
