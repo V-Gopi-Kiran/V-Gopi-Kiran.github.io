@@ -187,8 +187,8 @@ function daySkyDome(){
   grd.addColorStop(0.41,'#1b5bb4');
   grd.addColorStop(0.456,'#2f7ccd');
   grd.addColorStop(0.478,'#5ba3e2');
-  grd.addColorStop(0.492,'#9cc8ea');
-  grd.addColorStop(0.503,'#d2e2e2');  // the haze is only a sliver wide
+  grd.addColorStop(0.492,'#a6cdea');
+  grd.addColorStop(0.503,'#e0dfd0');  // the haze is only a sliver wide
   grd.addColorStop(0.55,'#bcc5a6');
   grd.addColorStop(1.00,'#6d7a56');   // below the skyline, hidden by the ground
   g.fillStyle = grd; g.fillRect(0,0,1024,512);
@@ -1661,8 +1661,8 @@ function pomegranate(){
 function buildPomo(v){
   const s = v.scene;
   s.background = vGradient([[0,'#1a56b4'],[0.5,'#6fb0e4'],[1,'#bedbe8']]);
-  studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:1.95, sky:0x9fcdff, ground:0x7a6040,
-             hemi:0.7, fillColor:0xcfe4ff, fillI:0.45, shadowSize:16, shadowFar:60});
+  studio(s, {keyPos:[-17,8.5,7], keyColor:0xffdcaa, keyI:2.5, sky:0xa6d2ff, ground:0x7a5e3c,
+             hemi:0.6, fillColor:0xbcd8ff, fillI:0.34, shadowSize:18, shadowFar:70});
   v.target.set(-0.9,1.1,0.9); v.dist = 21; v.az = 0.40; v.elev = 0.19; v.swing = 0.16;
   // a dome rather than fog: the ground then meets a clean skyline, with none of
   // the white haze band that a fogged horizon was leaving behind
@@ -1723,7 +1723,7 @@ function buildPomo(v){
     const d = new THREE.Object3D();
     let k = 0;
     for (let c=0; c<patches*4 && k < patches*per; c++){
-      const cx = rnd(-30,28), cz = rnd(-28,11);
+      const cx = rnd(-30,28), cz = rnd(-28,15);
       if (!clearOf(cx,cz)) continue;
       const nHere = 2 + ((Math.random()*per)|0);
       for (let i=0;i<nHere && k<patches*per;i++){
@@ -1735,8 +1735,8 @@ function buildPomo(v){
     }
     im.count = k; s.add(im); return im;
   }
-  clumps(new THREE.ConeGeometry(0.14, 0.14, 6), M.matte(0x3a4a1a), 100, 7, 0.07, 0.45);
-  clumps(new THREE.ConeGeometry(0.04, 0.3, 3),  M.matte(0x4c5c24), 34, 4, 0.15, 0.28);
+  clumps(new THREE.ConeGeometry(0.14, 0.14, 6), M.matte(0x3a4a1a), 140, 7, 0.07, 0.45);
+  clumps(new THREE.ConeGeometry(0.04, 0.3, 3),  M.matte(0x4c5c24), 48, 4, 0.15, 0.28);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
   const TRAY_X = -8.6, LIP_X = -7.3;
@@ -1888,6 +1888,26 @@ function buildPomo(v){
     const lab = labelSprite(g.name, '#' + g.col.toString(16).padStart(6,'0'), 0.32);
     lab.position.set(0, 1.2, 0); grp.add(lab);
     return {...g, grp, n:0, held:[], cap:4, cx:g.x, cz:0, hw:0.44, hd:0.45, cy:0.1};
+  });
+
+  /* ---- yard clutter: empties waiting to be filled ---- */
+  [[-6.2, 5.4, 0.4], [-5.4, 5.9, -0.25], [3.9, 5.2, 1.1]].forEach(([sx, sz, ry], i)=>{
+    const stack = new THREE.Group();
+    stack.position.set(sx, 0, sz); stack.rotation.y = ry; s.add(stack);
+    for (let k=0;k<2+(i%2);k++){
+      const c = woodenCrate(0xb08a5a, 1.1, 0.5, 0.95);
+      c.position.y = k*0.5; c.rotation.y = rnd(-0.1,0.1);
+      stack.add(c);
+    }
+  });
+  const pallet = new THREE.Group(); pallet.position.set(1.0, 0, 5.6); pallet.rotation.y = 0.3; s.add(pallet);
+  for (let k=0;k<5;k++){
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.18), M.plastic(0x8a6a44, 0.9));
+    plank.position.set(0, 0.14, -0.5 + k*0.25); plank.castShadow = true; pallet.add(plank);
+  }
+  [-0.55, 0, 0.55].forEach(bz=>{
+    const bearer = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.1), M.plastic(0x7a5c3a, 0.9));
+    bearer.position.set(0, 0.06, bz); pallet.add(bearer);
   });
 
   /* ---- someone working the near tree into the infeed tray ---- */
