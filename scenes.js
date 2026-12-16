@@ -182,24 +182,25 @@ function daySkyDome(){
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
   const g = c.getContext('2d');
   const grd = g.createLinearGradient(0,0,0,512);
-  grd.addColorStop(0.00,'#11409a');   // zenith
-  grd.addColorStop(0.20,'#1f63bf');
-  grd.addColorStop(0.36,'#3b86d6');
-  grd.addColorStop(0.45,'#63a8e4');
-  grd.addColorStop(0.49,'#9ac9ec');
-  grd.addColorStop(0.515,'#d4e4e4');  // a narrow band of horizon haze
-  grd.addColorStop(0.56,'#bcc5a6');
+  grd.addColorStop(0.00,'#0a3080');   // zenith
+  grd.addColorStop(0.26,'#11409a');
+  grd.addColorStop(0.41,'#1b5bb4');
+  grd.addColorStop(0.456,'#2f7ccd');
+  grd.addColorStop(0.478,'#5ba3e2');
+  grd.addColorStop(0.492,'#9cc8ea');
+  grd.addColorStop(0.503,'#d2e2e2');  // the haze is only a sliver wide
+  grd.addColorStop(0.55,'#bcc5a6');
   grd.addColorStop(1.00,'#6d7a56');   // below the skyline, hidden by the ground
   g.fillStyle = grd; g.fillRect(0,0,1024,512);
-  [['#ffcf8e',0.2,258],['#2f63c6',0.12,60],['#9ad6e8',0.1,205],['#f6b9d0',0.07,238]].forEach(([col,a,y])=>{
+  [['#ffcf8e',0.17,256],['#2f63c6',0.1,40],['#9ad6e8',0.1,232],['#f6b9d0',0.08,244]].forEach(([col,a,y])=>{
     const w = g.createRadialGradient(512,y,0,512,y,640);
     w.addColorStop(0,col); w.addColorStop(1,'rgba(0,0,0,0)');
     g.globalAlpha = a; g.fillStyle = w; g.fillRect(0,0,1024,512);
   });
   g.globalAlpha = 1;
   for (let i=0;i<24;i++){
-    const cx = Math.random()*1024, cy = 40 + Math.random()*195, sc = 0.55 + Math.random()*0.85;
-    const alpha = 0.52 - (cy/512)*0.4;
+    const cx = Math.random()*1024, cy = 168 + Math.random()*84, sc = 0.4 + Math.random()*0.7;
+    const alpha = 0.72 - (cy/512)*0.75;
     for (let k=0;k<7;k++){
       const bx = cx + (Math.random()-0.5)*125*sc, by = cy + (Math.random()-0.5)*26*sc;
       const r = (16 + Math.random()*27)*sc;
@@ -218,7 +219,7 @@ function daySkyDome(){
 function soilTexture(){
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#7a6040'; g.fillRect(0,0,256,256);
+  g.fillStyle = '#6d5536'; g.fillRect(0,0,256,256);
   for (let i=0;i<2600;i++){
     const r = 1.5 + Math.random()*7;
     const tone = 0.62 + Math.random()*0.42;
@@ -1734,8 +1735,8 @@ function buildPomo(v){
     }
     im.count = k; s.add(im); return im;
   }
-  clumps(new THREE.ConeGeometry(0.15, 0.13, 6), M.matte(0x5f6e36), 110, 7, 0.065, 0.45);
-  clumps(new THREE.ConeGeometry(0.04, 0.3, 3),  M.matte(0x74813f), 38, 4, 0.15, 0.28);
+  clumps(new THREE.ConeGeometry(0.14, 0.14, 6), M.matte(0x3a4a1a), 100, 7, 0.07, 0.45);
+  clumps(new THREE.ConeGeometry(0.04, 0.3, 3),  M.matte(0x4c5c24), 34, 4, 0.15, 0.28);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
   const TRAY_X = -8.6, LIP_X = -7.3;
