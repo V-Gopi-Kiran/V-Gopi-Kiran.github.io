@@ -61,6 +61,7 @@ a{color:inherit}
     <li><a href="#saxion">Manipulation</a></li>
     <li><a href="#awl">Industry</a></li>
     <li><a href="#pomograder">Patent</a></li>
+    <li><a href="#pubs">Papers</a></li>
     <li><a href="#more">More</a></li>
   </ul>
   <a class="mail" href="mailto:gopikiran.vadlapudi@gmail.com">Get in touch</a>
@@ -134,6 +135,9 @@ a{color:inherit}
 .copy::-webkit-scrollbar-track{background:transparent}
 .copy .num{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:2.4px;color:var(--a);text-transform:uppercase;margin-bottom:16px}
 .copy h2{font-size:clamp(26px,3.2vw,38px);line-height:1.06;letter-spacing:-1.1px;margin:0 0 5px}
+.copy h2 a{color:inherit;text-decoration:underline;text-decoration-color:var(--a);text-decoration-thickness:2px;text-underline-offset:7px;transition:color .2s}
+.copy h2 a:hover{color:var(--a)}
+.copy h2 a:after{content:"\2197";font-size:.5em;vertical-align:super;margin-left:5px;color:var(--a);text-decoration:none;display:inline-block}
 .copy .role{font-size:14.6px;color:var(--ink);opacity:.92}
 .copy .when{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--faint);margin-top:7px}
 .copy p{font-size:14.4px;line-height:1.66;color:var(--dim);margin:18px 0 0}
@@ -169,9 +173,9 @@ a{color:inherit}
     </div>
     <div class="copy reveal">
       <div class="num">01 — Field autonomy</div>
-      <h2>Bullwork Mobility</h2>
+      <h2><a href="https://multiplexev.com" target="_blank" rel="noopener">Bullwork Mobility</a></h2>
       <div class="role">Robotics Engineer · autonomous electric UGVs</div>
-      <div class="when">~2 years · Bangalore, India</div>
+      <div class="when">~2 years · Bangalore, India · now MultiplexEV</div>
       <p>Electric ground vehicles holding a line between two rows of vines, in dust, on a slope, with GPS that comes and goes. The interesting part was never the demo — it was the hundredth row.</p>
       <ul class="pts">
         <li>Autonomy stack in ROS 2: Nav2 planning (Dijkstra, A*), waypoint following, EKF localisation fusing wheel odometry, IMU and GNSS.</li>
@@ -200,7 +204,7 @@ a{color:inherit}
     </div>
     <div class="copy reveal">
       <div class="num">02 — Air</div>
-      <h2>Degla AI</h2>
+      <h2><a href="https://degla.ai" target="_blank" rel="noopener">Degla AI</a></h2>
       <div class="role">Perception intern · search-and-rescue drones</div>
       <div class="when">One month · Twente Airport, Netherlands</div>
       <p>A drone flying a sweep over terrain where somebody is missing. The camera is the whole mission: find a human-shaped heat signature in clutter, hold onto it, and turn that pixel into a coordinate somebody can walk to.</p>
@@ -230,7 +234,7 @@ a{color:inherit}
     </div>
     <div class="copy reveal">
       <div class="num">03 — Manipulation</div>
-      <h2>Saxion / SMART Robotics</h2>
+      <h2><a href="https://www.saxion.nl" target="_blank" rel="noopener">Saxion / SMART Robotics</a></h2>
       <div class="role">Research intern · bimanual SO-101 arms &amp; VLA models</div>
       <div class="when">2026 · Enschede, Netherlands</div>
       <p>Two cheap arms, one tea towel. Cloth has no fixed shape, so there is nothing to pose-estimate and nothing to grab twice the same way — which is exactly why it exposes what a vision-language-action policy has actually learned versus memorised.</p>
@@ -260,7 +264,7 @@ a{color:inherit}
     </div>
     <div class="copy reveal">
       <div class="num">04 — Industry</div>
-      <h2>AWL Robotics</h2>
+      <h2><a href="https://www.awl.nl" target="_blank" rel="noopener">AWL Robotics</a></h2>
       <div class="role">Internship · Robotics 2.0 control platform</div>
       <div class="when">From Feb 2027 · Harderwijk, Netherlands</div>
       <p>A SCARA test cell running on ctrlX, and a proposal of my own: colour-grade pointed peppers with a VLA policy instead of a hand-tuned threshold, and find out what an industrial controller does to a model that was trained in a lab.</p>
@@ -305,6 +309,79 @@ a{color:inherit}
   </div>
 </section>
 
+
+<!-- ============================ PUBLICATIONS ============================ -->
+<style>
+#pubs{padding:72px 0 28px;position:relative;z-index:2;scroll-snap-align:start}
+#pubs .head{margin-bottom:34px}
+#pubs h2.big{font-size:clamp(28px,4.4vw,48px);letter-spacing:-1.7px;margin:0 0 10px}
+#pubs .sub{color:var(--dim);font-size:14.8px;line-height:1.68;max-width:600px;margin:0}
+.pubgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pub{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 22px 18px;text-decoration:none;color:inherit;transition:border-color .25s,transform .25s,background .25s}
+.pub:hover{border-color:var(--accent);transform:translateY(-3px);background:#10161f}
+.pub .meta{font-family:"JetBrains Mono",monospace;font-size:10.2px;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent);margin-bottom:13px;display:flex;justify-content:space-between;gap:10px}
+.pub h3{margin:0 0 12px;font-size:16.2px;line-height:1.32;letter-spacing:-.3px;font-weight:600;color:var(--ink)}
+.pub .auth{font-size:12.4px;color:var(--faint);line-height:1.55;margin:auto 0 0}
+.pub .go{margin-top:14px;font-family:"JetBrains Mono",monospace;font-size:10.6px;color:var(--dim);transition:color .2s}
+.pub:hover .go{color:var(--accent)}
+.puball{display:inline-flex;align-items:center;gap:10px;margin-top:24px;font-size:13.6px;color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:13px 20px;border-radius:12px;transition:border-color .2s,background .2s}
+.puball:hover{border-color:var(--accent);background:rgba(127,216,255,.06)}
+@media (max-width:1100px){.pubgrid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:700px){.pubgrid{grid-template-columns:1fr}#pubs{padding:48px 0 20px;scroll-snap-align:none}}
+</style>
+<section id="pubs"><div class="wrap">
+  <div class="head reveal">
+    <h2 class="big">Publications</h2>
+    <p class="sub">Six peer-reviewed papers across agricultural computer vision, autonomous driving and applied machine learning — plus one patent (202541015180) on the pomegranate grading line above.</p>
+  </div>
+
+  <div class="pubgrid reveal">
+    <a class="pub" href="https://www.researchgate.net/publication/395159736" target="_blank" rel="noopener">
+      <div class="meta"><span>Book chapter</span><span>2025</span></div>
+      <h3>A Low-Cost Vision-Based Framework for Autonomous Driving Using YOLO, MiDaS and Stereo Vision</h3>
+      <div class="auth">with T. Hemanth Babu, N. A. Vidula, Tripty Singh</div>
+      <div class="go">Read on ResearchGate &rarr;</div>
+    </a>
+
+    <a class="pub" href="https://doi.org/10.1109/adics58448.2024.10533586" target="_blank" rel="noopener">
+      <div class="meta"><span>IEEE &middot; ADICS</span><span>2024</span></div>
+      <h3>Pomegranate Grading Using Different Feature Extraction and Machine Learning Approaches</h3>
+      <div class="auth">with N. A. Vidula, T. Hemanth Babu, K. Dinesh Kumar</div>
+      <div class="go">Read on IEEE Xplore &rarr;</div>
+    </a>
+
+    <a class="pub" href="https://www.researchgate.net/publication/389831644" target="_blank" rel="noopener">
+      <div class="meta"><span>Conference paper</span><span>2024</span></div>
+      <h3>Enhanced Pomegranate Grading Using InceptionResNetV2 with Transformer Integration</h3>
+      <div class="auth">with T. Hemanth Babu, N. A. Vidula, Rimjhim Padam Singh</div>
+      <div class="go">Read on ResearchGate &rarr;</div>
+    </a>
+
+    <a class="pub" href="https://www.researchgate.net/publication/387267766" target="_blank" rel="noopener">
+      <div class="meta"><span>Book chapter</span><span>2024</span></div>
+      <h3>Explaining Sentiments in Indian Legal Judgments with LIME and SHAP</h3>
+      <div class="auth">with T. Hemanth Babu, Suhas S. Bhat, Peeta Basa Pati</div>
+      <div class="go">Read on ResearchGate &rarr;</div>
+    </a>
+
+    <a class="pub" href="https://www.researchgate.net/publication/387655525" target="_blank" rel="noopener">
+      <div class="meta"><span>Conference paper</span><span>2024</span></div>
+      <h3>Prompt Palate: A Prompt-Based Restaurant Recommendation System with Scheduling and Chatbot Integration</h3>
+      <div class="auth">with N. A. Vidula, T. Hemanth Babu, Sreebha Bhaskaran</div>
+      <div class="go">Read on ResearchGate &rarr;</div>
+    </a>
+
+    <a class="pub" href="https://www.researchgate.net/publication/387391340" target="_blank" rel="noopener">
+      <div class="meta"><span>Conference paper</span><span>2024</span></div>
+      <h3>Detecting and Preventing VM-based and Mininet-based ARP Spoofing Attacks using Scapy</h3>
+      <div class="auth">with T. Hemanth Babu, N. A. Vidula, Kavitha C. R.</div>
+      <div class="go">Read on ResearchGate &rarr;</div>
+    </a>
+  </div>
+
+  <a class="puball reveal" href="https://www.researchgate.net/scientific-contributions/V-Gopi-Kiran-2282508632" target="_blank" rel="noopener">View all my publications on ResearchGate &nbsp;&rarr;</a>
+</div></section>
+
 <!-- ============================ MORE ============================ -->
 <style>
 #more{padding:40px 0 20px;position:relative;z-index:2;scroll-snap-align:start}
@@ -335,7 +412,7 @@ a{color:inherit}
   <div class="grid reveal">
     <div class="card">
       <div class="k">Education</div>
-      <h3>University of Twente</h3>
+      <h3><a href="https://www.utwente.nl" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:5px">University of Twente</a></h3>
       <div class="mt">MSc Robotics — Algorithms &amp; Software for AI · Feb 2026 →</div>
       <p>The software half of robotics: SLAM, perception, planning, learned control. Also a teaching assistant, giving written feedback to student project groups.</p>
       <ul><li>SLAM · image processing &amp; computer vision</li><li>Systems engineering · advanced NLP</li><li>Machine learning II</li></ul>
@@ -397,7 +474,7 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=5"></script>
-<script src="scenes.js?v=5"></script>
+<script src="engine.js?v=7"></script>
+<script src="scenes.js?v=7"></script>
 </body>
 </html>
