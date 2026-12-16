@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gopi Kiran Vadlapudi — Robotics & Perception</title>
+<meta name="claude:search" content="A scrolling portfolio for a robotics and computer-vision engineer. Each chapter holds a live 3D machine that animates as you scroll: an autonomous vehicle spraying a vineyard, a search-and-rescue drone locking onto a person with a thermal view, two small robot arms folding a cloth, a SCARA arm grading pointed peppers, and a pomegranate grading line with a camera station and three solenoid pushers. Drag any scene to look around.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%230a0c12%27%2F%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%278.5%27%20r%3D%273.2%27%20fill%3D%27%237fd8ff%27%2F%3E%3Cpath%20d%3D%27M16%2012v6.5M16%2018.5l-6.5%206M16%2018.5l6.5%206%27%20stroke%3D%27%237fd8ff%27%20stroke-width%3D%272.6%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27%2F%3E%3C%2Fsvg%3E">
+<meta name="description" content="Gopi Kiran Vadlapudi — robotics and computer-vision engineer. Autonomous ground vehicles, search-and-rescue drone perception, bimanual manipulation, industrial vision. MSc Robotics, University of Twente.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gopi Kiran Vadlapudi — Robotics &amp; Perception">
+<meta property="og:description" content="Two years of field autonomy, a patent on a fruit-grading line, three papers. Five machines you can watch run in the browser.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gopi Kiran Vadlapudi — Robotics &amp; Perception">
+<meta name="twitter:description" content="Two years of field autonomy, a patent on a fruit-grading line, three papers. Five machines you can watch run in the browser.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--page:#0a0c12;--ink:#eef2fb;--dim:#8f9cba;--faint:#5e6b8a;--line:rgba(145,170,225,.16);--card:rgba(17,22,36,.6);--accent:#7fd8ff}
+*{box-sizing:border-box}
+html{background:var(--page);scroll-behavior:smooth}
+body{margin:0;background:transparent;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+
+<style>
+#gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+#shell{position:relative;z-index:1}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+@media (max-width:760px){.wrap{padding:0 18px}}
+</style>
+
+<div id="shell">
+
+<!-- ============================ NAV ============================ -->
+<style>
+#nav{position:fixed;top:0;left:0;right:0;z-index:40;backdrop-filter:blur(14px);background:linear-gradient(180deg,rgba(10,12,18,.92),rgba(10,12,18,.55) 70%,transparent);border-bottom:1px solid transparent;transition:border-color .3s}
+#nav.stuck{border-color:var(--line)}
+#nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+#nav .me{font-weight:600;font-size:14.5px;letter-spacing:.2px}
+#nav .me small{display:block;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--faint);font-weight:400}
+#nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--dim)}
+#nav a{text-decoration:none;transition:color .2s}
+#nav a:hover,#nav a.on{color:var(--ink)}
+#nav .mail{font-size:12.5px;border:1px solid var(--line);padding:8px 14px;border-radius:10px;text-decoration:none;transition:border-color .2s,color .2s}
+#nav .mail:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:900px){#nav ul{display:none}}
+</style>
+<nav id="nav"><div class="wrap">
+  <div class="me">Gopi Kiran Vadlapudi<small>Robotics · Perception · Edge AI</small></div>
+  <ul>
+    <li><a href="#bullwork">Field</a></li>
+    <li><a href="#degla">Air</a></li>
+    <li><a href="#saxion">Manipulation</a></li>
+    <li><a href="#awl">Industry</a></li>
+    <li><a href="#pomograder">Patent</a></li>
+    <li><a href="#more">More</a></li>
+  </ul>
+  <a class="mail" href="mailto:gopikiran.vadlapudi@gmail.com">Get in touch</a>
+</div></nav>
+
+<!-- ============================ HERO ============================ -->
+<style>
+#hero{min-height:92vh;display:flex;align-items:center;padding:120px 0 60px;position:relative}
+#hero .eyebrow{font-size:11px;letter-spacing:2.6px;text-transform:uppercase;color:var(--accent);margin-bottom:22px;opacity:0;animation:rise .8s .1s forwards}
+#hero h1{font-size:clamp(42px,8.2vw,104px);line-height:.95;letter-spacing:-3px;margin:0;font-weight:700;opacity:0;animation:rise .9s .2s forwards}
+#hero h1 em{font-style:normal;color:var(--faint)}
+#hero .lede{max-width:580px;margin:30px 0 0;font-size:clamp(15px,1.7vw,18px);line-height:1.65;color:var(--dim);opacity:0;animation:rise .9s .35s forwards}
+#hero .facts{display:flex;flex-wrap:wrap;gap:30px;margin-top:46px;opacity:0;animation:rise .9s .5s forwards}
+#hero .facts div b{display:block;font-size:clamp(24px,3.4vw,34px);font-weight:600;letter-spacing:-1px}
+#hero .facts div span{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faint)}
+#hero .cue{position:absolute;bottom:34px;left:28px;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:10px}
+#hero .cue i{display:block;width:30px;height:1px;background:var(--faint);animation:slide 1.9s ease-in-out infinite}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes slide{0%,100%{transform:scaleX(.4);transform-origin:left}50%{transform:scaleX(1);transform-origin:left}}
+#hero .eyebrow,#hero h1,#hero .lede,#hero .facts{transform:translateY(22px)}
+</style>
+<header id="hero"><div class="wrap">
+  <div class="eyebrow">Robotics engineer · MSc Twente · Enschede, NL</div>
+  <h1>Machines that<br>work <em>outside</em><br>the lab.</h1>
+  <p class="lede">Two years putting autonomy on real vehicles, a patent on a fruit-grading line, three papers, and an ongoing habit of squeezing vision models onto hardware that has to move. Scroll — every chapter below runs the actual thing.</p>
+  <div class="facts">
+    <div><b>2 yrs</b><span>Field autonomy</span></div>
+    <div><b>3</b><span>Publications</span></div>
+    <div><b>1</b><span>Patent filed</span></div>
+    <div><b>5</b><span>Robots below</span></div>
+  </div>
+  <div class="cue"><i></i> Scroll · drag any scene to look around</div>
+</div></header>
+
+<!-- ============================ CHAPTERS ============================ -->
+<style>
+.chapter{padding:60px 0 110px}
+.chapter .wrap{display:grid;grid-template-columns:1fr 1fr;gap:58px;align-items:start}
+.chapter:nth-of-type(even) .stage{order:2}
+.stage{position:sticky;top:86px;align-self:start;height:min(74vh,660px);border-radius:26px;overflow:hidden;background:rgba(255,255,255,.012)}
+.stage .mask{position:absolute;inset:0;border-radius:26px;pointer-events:none;box-shadow:0 0 0 600px var(--page),inset 0 0 0 1px rgba(160,190,240,.14)}
+.stage .grab{position:absolute;inset:0;cursor:grab;touch-action:pan-y}
+.stage .grab:active{cursor:grabbing}
+/* HUD */
+.hud{position:absolute;inset:0;pointer-events:none;font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.4px}
+.hud .tl{position:absolute;top:14px;left:14px;display:flex;gap:7px;flex-wrap:wrap}
+.hud .tr{position:absolute;top:14px;right:14px;text-align:right}
+.hud .bl{position:absolute;bottom:14px;left:14px}
+.hud .br{position:absolute;bottom:14px;right:14px;display:flex;gap:8px;align-items:center;pointer-events:auto}
+.tag{background:rgba(8,11,18,.62);border:1px solid rgba(160,190,240,.2);border-radius:7px;padding:5px 9px;backdrop-filter:blur(8px);color:#cfdcf5}
+.tag.live b{color:var(--a);font-weight:500}
+.tag.key{color:var(--a);border-color:color-mix(in srgb,var(--a) 45%,transparent)}
+.ctl{background:rgba(8,11,18,.7);border:1px solid rgba(160,190,240,.24);border-radius:8px;padding:7px 12px;color:#cfdcf5;transition:border-color .2s,color .2s}
+.ctl:hover{border-color:var(--a);color:var(--a)}
+.ctl.on{background:var(--a);color:#06121a;border-color:var(--a)}
+.hud input[type=range]{width:90px;accent-color:var(--a)}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--a);margin-right:6px;animation:blip 1.4s infinite}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:.25}}
+/* reticle */
+.ret{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border:1px solid var(--a);border-radius:4px;opacity:0;transition:opacity .25s}
+.ret:before,.ret:after{content:"";position:absolute;background:var(--a)}
+.ret:before{left:50%;top:-7px;bottom:-7px;width:1px;opacity:.5}
+.ret:after{top:50%;left:-7px;right:-7px;height:1px;opacity:.5}
+.ret span{position:absolute;top:-19px;left:0;font-size:9px;color:var(--a);white-space:nowrap}
+.ret.on{opacity:1}
+/* copy column */
+.copy{padding-top:14px;position:relative;z-index:2}
+.copy .num{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:2.4px;color:var(--a);text-transform:uppercase;margin-bottom:16px}
+.copy h2{font-size:clamp(28px,4vw,46px);line-height:1.04;letter-spacing:-1.4px;margin:0 0 6px}
+.copy .role{font-size:15.5px;color:var(--ink);opacity:.92}
+.copy .when{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--faint);margin-top:7px}
+.copy p{font-size:15px;line-height:1.72;color:var(--dim);margin:22px 0 0;max-width:520px}
+.copy .pts{list-style:none;margin:26px 0 0;padding:0}
+.copy .pts li{position:relative;padding-left:20px;margin-bottom:13px;font-size:14.6px;line-height:1.62;color:#c3cee6}
+.copy .pts li:before{content:"";position:absolute;left:0;top:9px;width:7px;height:7px;border-radius:2px;background:var(--a)}
+.copy .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:28px}
+.copy .chip{font-family:"JetBrains Mono",monospace;font-size:11px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--dim)}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+@media (max-width:980px){
+  .chapter{padding:30px 0 70px}
+  .chapter .wrap{grid-template-columns:1fr;gap:22px}
+  .chapter:nth-of-type(even) .stage{order:0}
+  /* not sticky when stacked: the copy would scroll straight over the scene */
+  .stage{position:static;height:44vh;min-height:280px;margin-bottom:4px}
+  .copy{padding-top:0}
+}
+</style>
+
+<!-- 01 BULLWORK -->
+<section class="chapter" id="bullwork" data-scene="vineyard" style="--a:#ffb067">
+  <div class="wrap">
+    <div class="stage" data-stage>
+      <div class="grab"></div>
+      <div class="hud">
+        <div class="tl"><div class="tag key">ROS 2 · Nav2</div><div class="tag">stereo depth</div><div class="tag">Jetson Nano</div></div>
+        <div class="tr"><div class="tag live"><span class="dot"></span>clusters <b id="vg-count">0</b></div></div>
+        <div class="bl"><div class="tag" id="vg-state">waypoint following · row 4</div></div>
+        <div class="br"><button class="ctl on" id="vg-det">detections</button><button class="ctl on" id="vg-spray">spray</button></div>
+      </div>
+      <div class="mask"></div>
+    </div>
+    <div class="copy reveal">
+      <div class="num">01 — Field autonomy</div>
+      <h2>Bullwork Mobility</h2>
+      <div class="role">Robotics Engineer · autonomous electric UGVs</div>
+      <div class="when">~2 years · Bangalore, India</div>
+      <p>Electric ground vehicles that have to hold a line between two rows of vines, in dust, on a slope, with GPS that comes and goes. The interesting part was never the demo — it was the hundredth row.</p>
+      <ul class="pts">
+        <li>Built the autonomy stack in ROS 2: Nav2 planning with Dijkstra and A*, go-through-poses and waypoint following, EKF localisation fusing wheel odometry, IMU and GNSS.</li>
+        <li>Wrote stereo vision from scratch — intrinsic and extrinsic calibration of monocular RTSP cameras, then triangulation — and also ran ZED X and ZED 2i stacks on Jetson.</li>
+        <li>Deployed YOLOv8 on Jetson Nano and a Mask R-CNN pipeline for grape growth monitoring, within the thermal and memory budget of the board.</li>
+        <li>Tuned PID control across skid-steer and Ackermann platforms — the same stack, two very different vehicles.</li>
+        <li>Everything validated in Gazebo Classic, Gazebo Ignition and Isaac Sim before it touched a field.</li>
+      </ul>
+      <div class="chips"><div class="chip">ROS 2</div><div class="chip">Nav2</div><div class="chip">EKF</div><div class="chip">YOLOv8</div><div class="chip">Mask R-CNN</div><div class="chip">Stereo vision</div><div class="chip">Jetson</div><div class="chip">Isaac Sim</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 DEGLA -->
+<section class="chapter" id="degla" data-scene="drone" style="--a:#ff85a8">
+  <div class="wrap">
+    <div class="stage" data-stage>
+      <div class="grab"></div>
+      <div class="hud">
+        <div class="tl"><div class="tag key">PX4</div><div class="tag">thermal</div><div class="tag">geolocation</div></div>
+        <div class="tr"><div class="tag live" id="dr-state"><span class="dot"></span>SEARCHING</div><div class="tag mono" id="dr-alt" style="margin-top:6px">ALT 14.0 m</div></div>
+        <div class="bl"><div class="tag" id="dr-note">lawnmower sweep · sector 2</div></div>
+        <div class="br"><button class="ctl" id="dr-therm">thermal view</button><button class="ctl" id="dr-reset">re-run search</button></div>
+        <div class="ret" id="dr-ret"><span id="dr-rtxt">TARGET</span></div>
+      </div>
+      <div class="mask"></div>
+    </div>
+    <div class="copy reveal">
+      <div class="num">02 — Air</div>
+      <h2>Degla AI</h2>
+      <div class="role">Perception intern · search-and-rescue drones</div>
+      <div class="when">One month · Twente Airport, Netherlands</div>
+      <p>A drone flying a sweep over terrain where somebody is missing. The camera is the whole mission: find a human-shaped heat signature in clutter, hold onto it, and turn that pixel into a coordinate somebody can walk to.</p>
+      <ul class="pts">
+        <li>Person-following algorithms for drones flying live search-and-rescue patterns.</li>
+        <li>Thermal camera perception — detection when a normal camera gives you nothing but canopy.</li>
+        <li>PX4-based geolocation: turning a detection in the image plane into a position on the ground, using attitude, altitude and camera model.</li>
+        <li>Validated the full loop in Gazebo before anything flew.</li>
+      </ul>
+      <div class="chips"><div class="chip">PX4</div><div class="chip">Thermal imaging</div><div class="chip">Geolocation</div><div class="chip">Tracking</div><div class="chip">Gazebo</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 SAXION -->
+<section class="chapter" id="saxion" data-scene="fold" style="--a:#b89dff">
+  <div class="wrap">
+    <div class="stage" data-stage>
+      <div class="grab"></div>
+      <div class="hud">
+        <div class="tl"><div class="tag key">LeRobot</div><div class="tag">SO-101 ×2</div><div class="tag">ACT / SmolVLA</div></div>
+        <div class="tr"><div class="tag live"><span class="dot"></span>episode <b id="fd-ep">01</b></div></div>
+        <div class="bl"><div class="tag" id="fd-state">approach · corner grasp</div></div>
+        <div class="br"><button class="ctl" id="fd-again">run episode</button></div>
+      </div>
+      <div class="mask"></div>
+    </div>
+    <div class="copy reveal">
+      <div class="num">03 — Manipulation</div>
+      <h2>Saxion / SMART Robotics</h2>
+      <div class="role">Research intern · bimanual SO-101 arms &amp; VLA models</div>
+      <div class="when">2026 · Enschede, Netherlands</div>
+      <p>Two cheap arms, one tea towel. Cloth has no fixed shape, so there is nothing to pose-estimate and nothing to grab twice the same way — which is exactly why it exposes what a vision-language-action policy has actually learned versus memorised.</p>
+      <ul class="pts">
+        <li>Evaluating state-of-the-art VLA models for where they hold up in the real world and where they quietly fall apart.</li>
+        <li>Hands-on with two SO-101 arms through Hugging Face LeRobot: teleoperated demonstrations, dataset collection, training, replay.</li>
+        <li>Working inside ACT and SmolVLA, including the flow-matching and diffusion machinery underneath.</li>
+        <li>Benchmark task: fold a tea towel. Deformable, unforgiving, and honest about failure.</li>
+      </ul>
+      <div class="chips"><div class="chip">LeRobot</div><div class="chip">SO-101</div><div class="chip">ACT</div><div class="chip">SmolVLA</div><div class="chip">Diffusion policy</div><div class="chip">Imitation learning</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 AWL -->
+<section class="chapter" id="awl" data-scene="scara" style="--a:#74ecb0">
+  <div class="wrap">
+    <div class="stage" data-stage>
+      <div class="grab"></div>
+      <div class="hud">
+        <div class="tl"><div class="tag key">ctrlX</div><div class="tag">SCARA cell</div><div class="tag">behaviour trees</div></div>
+        <div class="tr"><div class="tag mono" id="sc-counts">RED 0 · YEL 0 · GRN 0</div></div>
+        <div class="bl"><div class="tag" id="sc-state">inspect · classify · place</div></div>
+        <div class="br"><span class="tag">rate</span><input type="range" id="sc-rate" min="4" max="16" value="9"></div>
+      </div>
+      <div class="mask"></div>
+    </div>
+    <div class="copy reveal">
+      <div class="num">04 — Industry</div>
+      <h2>AWL Robotics</h2>
+      <div class="role">Internship · Robotics 2.0 control platform</div>
+      <div class="when">From Feb 2027 · Harderwijk, Netherlands</div>
+      <p>A SCARA test cell running on ctrlX, and a proposal of my own: colour-grade pointed peppers with a VLA policy instead of a hand-tuned threshold, and find out what an industrial controller does to a model that was trained in a lab.</p>
+      <ul class="pts">
+        <li>Joining the Robotics 2.0 control platform team, working on the SCARA test cell.</li>
+        <li>My own internship proposal: VLA-based pepper colour grading, bringing the Twente manipulation work onto industrial hardware.</li>
+        <li>Focus on the robotics, control, vision, navigation and behaviour-tree side of the platform.</li>
+        <li>16 weeks full-time, with the intention of carrying on afterwards.</li>
+      </ul>
+      <div class="chips"><div class="chip">ctrlX</div><div class="chip">SCARA</div><div class="chip">Behaviour trees</div><div class="chip">Industrial vision</div><div class="chip">VLA</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 POMOGRADER -->
+<section class="chapter" id="pomograder" data-scene="pomo" style="--a:#ff8a7a">
+  <div class="wrap">
+    <div class="stage" data-stage>
+      <div class="grab"></div>
+      <div class="hud">
+        <div class="tl"><div class="tag key">Patent 202541015180</div><div class="tag">3 × Pi camera</div></div>
+        <div class="tr"><div class="tag mono" id="pg-counts">A 0 · B 0 · C 0</div><div class="tag mono" id="pg-tp" style="margin-top:6px">— / min</div></div>
+        <div class="bl"><div class="tag" id="pg-state">HOG + LBP + Gabor → transformer head</div></div>
+        <div class="br"><span class="tag">belt</span><input type="range" id="pg-rate" min="3" max="14" value="7"></div>
+      </div>
+      <div class="mask"></div>
+    </div>
+    <div class="copy reveal">
+      <div class="num">05 — Patent</div>
+      <h2>PomoGrader</h2>
+      <div class="role">Three-camera pomegranate grading line · patent 202541015180</div>
+      <div class="when">Patent filed · three publications</div>
+      <p>Fruit enters a lit tunnel, three Raspberry Pi cameras see it from three angles at once, and a model decides its grade before it has travelled a metre. Three solenoids downstream do the only thing that actually matters to a packhouse: put it in the right crate.</p>
+      <ul class="pts">
+        <li>Three synchronised Pi cameras in a controlled light box, so a fruit is classified from every side rather than from one lucky view.</li>
+        <li>Classical features — HOG, LBP and Gabor — fused with a transformer-augmented deep model, because the classical half is what survives on a Pi.</li>
+        <li>Three solenoid pushers, one per grade, firing on a timing offset from the camera trigger.</li>
+        <li>Patent filed (202541015180); the work produced three publications.</li>
+      </ul>
+      <div class="chips"><div class="chip">Raspberry Pi</div><div class="chip">HOG / LBP / Gabor</div><div class="chip">Transformers</div><div class="chip">Edge AI</div><div class="chip">Mechatronics</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ MORE ============================ -->
+<style>
+#more{padding:40px 0 20px;position:relative;z-index:2}
+#more h2.big{font-size:clamp(30px,5vw,56px);letter-spacing:-1.8px;margin:0 0 10px}
+#more .sub{color:var(--dim);font-size:15.5px;max-width:560px;line-height:1.7;margin:0 0 54px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;transition:border-color .3s,transform .3s}
+.card:hover{border-color:rgba(160,190,240,.35);transform:translateY(-3px)}
+.card .k{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--accent);margin-bottom:11px}
+.card h3{margin:0 0 7px;font-size:18.5px;letter-spacing:-.3px}
+.card .mt{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--faint);margin-bottom:11px}
+.card p{margin:0;font-size:13.8px;line-height:1.62;color:var(--dim)}
+.card ul{margin:11px 0 0;padding:0;list-style:none}
+.card li{font-size:13.4px;line-height:1.55;color:var(--dim);padding-left:15px;position:relative;margin-bottom:7px}
+.card li:before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;background:var(--faint)}
+.block{margin-top:70px}
+.block>.k{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:var(--accent);margin-bottom:20px}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:26px}
+.skills div h4{margin:0 0 10px;font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--faint);font-weight:500}
+.skills div p{margin:0;font-size:14px;line-height:1.7;color:var(--dim)}
+</style>
+<section id="more"><div class="wrap">
+  <div class="reveal">
+    <h2 class="big">The rest of it</h2>
+    <p class="sub">Study, the projects that happen between deadlines, and what I reach for when something has to work by Friday.</p>
+  </div>
+
+  <div class="grid reveal">
+    <div class="card">
+      <div class="k">Education</div>
+      <h3>University of Twente</h3>
+      <div class="mt">MSc Robotics — Algorithms &amp; Software for AI · Feb 2026 →</div>
+      <p>The software half of robotics: SLAM, perception, planning, learned control. Also a teaching assistant, giving written feedback to student project groups.</p>
+      <ul><li>SLAM · image processing &amp; computer vision</li><li>Systems engineering · advanced NLP</li><li>Machine learning II</li></ul>
+    </div>
+    <div class="card">
+      <div class="k">Before that</div>
+      <h3>Research &amp; publications</h3>
+      <div class="mt">Three papers · one patent</div>
+      <p>Published UGV research at ICCIDS 2025, plus vision-based autonomous navigation for agricultural environments — one conference paper and one in journal submission.</p>
+    </div>
+    <div class="card">
+      <div class="k">Projects</div>
+      <h3>The yard</h3>
+      <div class="mt">Twente, 2026</div>
+      <ul>
+        <li><b>RELBot</b> — ROS 2 human-following robot, perception end to end</li>
+        <li><b>Helix-Crawler</b> — potato blight scouting robot, full systems-engineering portfolio</li>
+        <li><b>EEG decoders</b> — per-user conformal coverage after test-time adaptation</li>
+        <li><b>Anonymisation</b> — stripping identity from research text with local LLMs</li>
+        <li><b>MOMENT</b> — mechanistic interpretability on a time-series foundation model</li>
+        <li><b>MarHisData</b> — knowledge graph of historical maritime deeds</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="k">Off duty</div>
+      <h3>The non-robot half</h3>
+      <div class="mt">Enschede</div>
+      <p>Basketball — six-plus years for my home university, still the first thing I look for in a new city. Painting when a screen has been in front of me too long. Cooking for a crowd; shawarma and biryani are the two I get asked for. Formula 1, the gym, and getting on a train to somewhere new.</p>
+    </div>
+  </div>
+
+  <div class="block reveal">
+    <div class="k">Toolbox</div>
+    <div class="skills">
+      <div><h4>Robotics</h4><p>ROS 2, Nav2, EKF &amp; sensor fusion, behaviour trees, motion planning, PID tuning on real drivetrains.</p></div>
+      <div><h4>Vision</h4><p>Stereo from scratch, camera calibration, YOLOv8, Mask R-CNN, thermal imaging, classical features when they are the right answer.</p></div>
+      <div><h4>Learning</h4><p>PyTorch, imitation learning, VLA policies, conformal prediction, mechanistic interpretability.</p></div>
+      <div><h4>Hardware</h4><p>Jetson Nano &amp; Orin, Raspberry Pi, ZED stereo cameras, PX4 flight stacks, solenoid &amp; conveyor mechatronics.</p></div>
+      <div><h4>Simulation</h4><p>Gazebo Classic, Gazebo Ignition, Isaac Sim.</p></div>
+      <div><h4>Everyday</h4><p>Python, C++, Linux, Docker, Git, OpenCV, NumPy.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============================ FOOTER ============================ -->
+<style>
+footer{margin-top:110px;border-top:1px solid var(--line);padding:70px 0 60px;position:relative;z-index:2}
+footer .big{font-size:clamp(28px,5.4vw,58px);letter-spacing:-2px;margin:0 0 18px;line-height:1.02}
+footer a.em{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(127,216,255,.3)}
+footer a.em:hover{border-color:var(--accent)}
+footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;margin-top:46px;font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--faint)}
+</style>
+<footer><div class="wrap reveal">
+  <h2 class="big">Working on something<br>that has to move?</h2>
+  <p style="color:var(--dim);font-size:16px;max-width:520px;line-height:1.7;margin:0">Happy to talk robotics, computer vision or edge AI — research or industry.<br><a class="em" href="mailto:gopikiran.vadlapudi@gmail.com">gopikiran.vadlapudi@gmail.com</a></p>
+  <div class="row"><div>Enschede, Netherlands · open to 2027</div><div>Built in the browser — no images, every machine is live geometry</div></div>
+</div></footer>
+
+</div><!-- /shell -->
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="engine.js"></script>
+<script src="scenes.js"></script>
+</body>
+</html>

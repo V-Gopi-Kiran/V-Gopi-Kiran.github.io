@@ -1,0 +1,325 @@
+/* =====================================================================
+   engine.js — one WebGL renderer, many scenes.
+   Each chapter owns a DOM "stage"; we render that scene into the stage's
+   rectangle with the scissor test, so the whole page shares one context.
+   ===================================================================== */
+'use strict';
+
+const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
+const lerp  = (a,b,t)=> a+(b-a)*t;
+const damp  = (a,b,l,dt)=> lerp(a,b,1-Math.exp(-l*dt));
+const smooth= t=>{ t=clamp(t,0,1); return t*t*(3-2*t); };
+const ease  = t=> t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+const rnd   = (a,b)=> a+Math.random()*(b-a);
+
+let RENDER_OK = true;
+let renderer, ENVMAP;
+const VIEWS = [];
+
+/* ---------- renderer ---------- */
+function initRenderer(){
+  const canvas = document.getElementById('gl');
+  try {
+    renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+  } catch(e){ return false; }
+  if (!renderer || !renderer.getContext()) return false;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.98;
+  renderer.setScissorTest(true);
+  _p = new THREE.Vector3();
+  ENVMAP = buildEnv();
+  addEventListener('resize', ()=> renderer.setSize(innerWidth, innerHeight, false));
+  return true;
+}
+
+/* soft studio reflections, generated rather than downloaded */
+function buildEnv(){
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0,0,0,64);
+  grd.addColorStop(0.00,'#e8eefc');
+  grd.addColorStop(0.42,'#9aa8c4');
+  grd.addColorStop(0.52,'#55607a');
+  grd.addColorStop(1.00,'#1b1f2b');
+  g.fillStyle = grd; g.fillRect(0,0,128,64);
+  // a couple of soft "lamps" so metal has something to catch
+  g.globalAlpha = 0.9;
+  [[28,14,16],[96,10,12]].forEach(([x,y,r])=>{
+    const l = g.createRadialGradient(x,y,0,x,y,r);
+    l.addColorStop(0,'#ffffff'); l.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle = l; g.fillRect(x-r,y-r,r*2,r*2);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  const rt = new THREE.WebGLCubeRenderTarget(128);
+  rt.fromEquirectangularTexture(renderer, tex);
+  tex.dispose();
+  return rt.texture;
+}
+
+/* ---------- small texture helpers ---------- */
+function vGradient(stops){
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0,0,0,256);
+  stops.forEach(([p,col])=> grd.addColorStop(p,col));
+  g.fillStyle = grd; g.fillRect(0,0,4,256);
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
+function blobTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(64,64,0,64,64,64);
+  grd.addColorStop(0,'rgba(0,0,0,.55)');
+  grd.addColorStop(0.55,'rgba(0,0,0,.22)');
+  grd.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+let BLOB;
+function blobShadow(size, opacity){
+  if (!BLOB) BLOB = blobTexture();
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(size,size),
+    new THREE.MeshBasicMaterial({map:BLOB, transparent:true, opacity:opacity===undefined?0.75:opacity, depthWrite:false})
+  );
+  m.rotation.x = -Math.PI/2;
+  return m;
+}
+
+function dotTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32,32,0,32,32,32);
+  grd.addColorStop(0,'rgba(255,255,255,1)');
+  grd.addColorStop(0.4,'rgba(255,255,255,.5)');
+  grd.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+
+/* floating text label that always faces the camera */
+function labelSprite(text, color, scale){
+  const pad = 16, fs = 46;
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  g.font = `500 ${fs}px "JetBrains Mono", monospace`;
+  const w = Math.ceil(g.measureText(text).width) + pad*2;
+  c.width = w; c.height = fs + pad*2;
+  const x = c.getContext('2d');
+  x.font = `500 ${fs}px "JetBrains Mono", monospace`;
+  x.fillStyle = 'rgba(8,11,18,.78)';
+  roundRect(x, 1, 1, w-2, c.height-2, 12); x.fill();
+  x.strokeStyle = color; x.lineWidth = 2;
+  roundRect(x, 1, 1, w-2, c.height-2, 12); x.stroke();
+  x.fillStyle = color; x.textBaseline = 'middle'; x.textAlign = 'center';
+  x.fillText(text, w/2, c.height/2 + 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false}));
+  const s = scale || 0.5;
+  spr.scale.set(s * w/c.height, s, 1);
+  spr.renderOrder = 10;
+  return spr;
+}
+function roundRect(g,x,y,w,h,r){
+  g.beginPath();
+  g.moveTo(x+r,y); g.lineTo(x+w-r,y); g.quadraticCurveTo(x+w,y,x+w,y+r);
+  g.lineTo(x+w,y+h-r); g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  g.lineTo(x+r,y+h); g.quadraticCurveTo(x,y+h,x,y+h-r);
+  g.lineTo(x,y+r); g.quadraticCurveTo(x,y,x+r,y); g.closePath();
+}
+
+/* wireframe box outline, for "the model saw this" overlays */
+function outlineBox(w,h,d,color){
+  const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(w,h,d));
+  const mat = new THREE.LineBasicMaterial({color, transparent:true, opacity:0.95});
+  return new THREE.LineSegments(geo, mat);
+}
+
+/* ---------- materials ---------- */
+const M = {
+  metal: (c,r)=> new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.35:r, metalness:0.85, envMap:ENVMAP, envMapIntensity:1.0}),
+  paint: (c,r)=> new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.45:r, metalness:0.12, envMap:ENVMAP, envMapIntensity:0.6}),
+  plastic:(c,r)=> new THREE.MeshStandardMaterial({color:c, roughness:r===undefined?0.6:r, metalness:0.0, envMap:ENVMAP, envMapIntensity:0.35}),
+  rubber:(c)=> new THREE.MeshStandardMaterial({color:c===undefined?0x14161d:c, roughness:0.95, metalness:0.0}),
+  glow:  (c,i)=> new THREE.MeshStandardMaterial({color:c, emissive:c, emissiveIntensity:i===undefined?1.4:i, roughness:0.4, metalness:0}),
+  matte: (c)=> new THREE.MeshStandardMaterial({color:c, roughness:1, metalness:0})
+};
+
+/* ---------- lighting rig ---------- */
+function studio(scene, o){
+  o = o || {};
+  const hemi = new THREE.HemisphereLight(o.sky||0x9fb4de, o.ground||0x20242f, o.hemi===undefined?0.55:o.hemi);
+  scene.add(hemi);
+  const key = new THREE.DirectionalLight(o.keyColor||0xfff3e2, o.keyI===undefined?2.0:o.keyI);
+  key.position.set.apply(key.position, o.keyPos||[8,14,8]);
+  key.castShadow = true;
+  const s = o.shadowSize||14;
+  key.shadow.mapSize.set(1024,1024);
+  key.shadow.camera.left=-s; key.shadow.camera.right=s;
+  key.shadow.camera.top=s;  key.shadow.camera.bottom=-s;
+  key.shadow.camera.near=0.5; key.shadow.camera.far=(o.shadowFar||60);
+  key.shadow.bias = -0.0012;
+  key.shadow.normalBias = 0.022;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(o.fillColor||0x9ec2ff, o.fillI===undefined?0.55:o.fillI);
+  fill.position.set.apply(fill.position, o.fillPos||[-10,7,-6]);
+  scene.add(fill);
+  scene.environment = ENVMAP;
+  return {hemi, key, fill};
+}
+
+/* ---------- inverse kinematics for a 2-link arm in a plane ---------- */
+/* returns angles measured from the +horizontal axis; elbow is relative. */
+function ik2(L1, L2, reach, rise){
+  let d = Math.hypot(reach, rise);
+  d = clamp(d, Math.abs(L1-L2)+0.001, L1+L2-0.001);
+  const base = Math.atan2(rise, reach);
+  const cosB = (d*d + L1*L1 - L2*L2) / (2*d*L1);
+  const cosC = (L1*L1 + L2*L2 - d*d) / (2*L1*L2);
+  return { a: base + Math.acos(clamp(cosB,-1,1)), b: Math.acos(clamp(cosC,-1,1)) - Math.PI };
+}
+
+/* =====================================================================
+   VIEWS
+   ===================================================================== */
+function addView(el, build){
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
+  const v = {
+    el, scene, camera,
+    az:0, elev:0.35, dist:18, target:new THREE.Vector3(0,1,0),
+    dragAz:0, dragEl:0, scrollAz:0, scrollEl:0,
+    visible:false, progress:0, t:0, update:null, onVisible:null
+  };
+  build(v);
+  VIEWS.push(v);
+  bindDrag(v);
+  return v;
+}
+
+function bindDrag(v){
+  const grab = v.el.querySelector('.grab');
+  if (!grab) return;
+  let down = false, lx = 0, ly = 0, moved = 0;
+  grab.addEventListener('pointerdown', e=>{
+    down = true; moved = 0; lx = e.clientX; ly = e.clientY;
+    grab.setPointerCapture(e.pointerId);
+  });
+  grab.addEventListener('pointermove', e=>{
+    if (!down) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    v.dragAz -= dx * 0.006;
+    v.dragEl = clamp(v.dragEl + dy * 0.004, -0.28, 0.55);
+    if (moved > 12) e.preventDefault();
+  });
+  const up = e=>{ down = false; try{ grab.releasePointerCapture(e.pointerId); }catch(_){} };
+  grab.addEventListener('pointerup', up);
+  grab.addEventListener('pointercancel', up);
+}
+
+function placeCamera(v){
+  const az = v.az + v.dragAz + v.scrollAz;
+  const el = clamp(v.elev + v.dragEl + v.scrollEl, 0.04, 1.3);
+  const d  = v.dist;
+  v.camera.position.set(
+    v.target.x + d * Math.cos(el) * Math.sin(az),
+    v.target.y + d * Math.sin(el),
+    v.target.z + d * Math.cos(el) * Math.cos(az)
+  );
+  v.camera.lookAt(v.target);
+}
+
+/* =====================================================================
+   LOOP
+   ===================================================================== */
+let last = performance.now(), paused = false;
+document.addEventListener('visibilitychange', ()=> paused = document.hidden);
+
+function frame(now){
+  requestAnimationFrame(frame);
+  if (paused) { last = now; return; }
+  const dt = Math.min((now - last)/1000, 0.05);
+  last = now;
+
+  renderer.setScissorTest(false);
+  renderer.clear();
+  renderer.setScissorTest(true);
+
+  const vh = innerHeight;
+  for (const v of VIEWS){
+    const r = v.el.getBoundingClientRect();
+    const on = r.bottom > -40 && r.top < vh + 40 && r.width > 0;
+    if (on !== v.visible){ v.visible = on; if (on && v.onVisible) v.onVisible(); }
+    if (!on) continue;
+
+    // 0 at entry, 1 when the stage has travelled a full viewport
+    v.progress = clamp((vh - r.top) / (vh + r.height), 0, 1);
+    v.scrollAz = (v.progress - 0.5) * (v.swing === undefined ? 0.5 : v.swing);
+    v.scrollEl = (v.progress - 0.5) * 0.14;
+    v.t += dt;
+    if (v.update) v.update(v.t, dt, v.progress);
+    placeCamera(v);
+
+    const w = Math.round(r.width), h = Math.round(r.height);
+    const x = Math.round(r.left), y = Math.round(vh - r.bottom);
+    renderer.setViewport(x, y, w, h);
+    renderer.setScissor(x, y, w, h);
+    if (v.camera.aspect !== w/h){ v.camera.aspect = w/h; v.camera.updateProjectionMatrix(); }
+    renderer.render(v.scene, v.camera);
+  }
+}
+
+/* project a world point into stage-local CSS pixels (for DOM overlays) */
+let _p;   // built in initRenderer, so this file still parses without the 3D library
+function toScreen(v, world){
+  const r = v.el.getBoundingClientRect();
+  _p.copy(world).project(v.camera);
+  return { x: (_p.x*0.5+0.5)*r.width, y: (-_p.y*0.5+0.5)*r.height, behind: _p.z > 1 };
+}
+
+/* =====================================================================
+   PAGE CHROME (works with or without WebGL)
+   ===================================================================== */
+function initChrome(){
+  const io = new IntersectionObserver(es=>{
+    es.forEach(e=>{ if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, {threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(n=> io.observe(n));
+
+  const nav = document.getElementById('nav');
+  const links = [...document.querySelectorAll('#nav a[href^="#"]')];
+  const spy = new IntersectionObserver(es=>{
+    es.forEach(e=>{
+      if (!e.isIntersecting) return;
+      links.forEach(a=> a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+    });
+  }, {rootMargin:'-45% 0px -50% 0px'});
+  document.querySelectorAll('section[id]').forEach(s=> spy.observe(s));
+
+  addEventListener('scroll', ()=> nav.classList.toggle('stuck', scrollY > 30), {passive:true});
+}
+
+function noWebGL(){
+  document.querySelectorAll('.stage').forEach(s=>{
+    s.style.height = 'auto';
+    s.style.minHeight = '0';
+    s.style.position = 'static';
+    s.innerHTML = '<div style="padding:26px;border:1px solid var(--line);border-radius:18px;' +
+      'font-family:\'JetBrains Mono\',monospace;font-size:12px;color:var(--faint);line-height:1.7">' +
+      'This chapter has a live 3D machine, which needs WebGL — your browser has it switched off, ' +
+      'so the written version below is the whole story.</div>';
+  });
+}
