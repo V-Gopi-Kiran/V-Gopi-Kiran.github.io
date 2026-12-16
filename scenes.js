@@ -1267,10 +1267,10 @@ function buildFold(v){
   }
 
   humanoid(-2.95, -1.75,  0.5);
-  humanoid( 3.15, -2.45, -0.5);
+  humanoid( 1.95, -3.75, -0.34);
+  quadruped(-3.05, -3.35,  0.4);
   quadruped(-1.75, -3.15,  0.26);
   quadruped( 0.35, -3.45, -0.1);
-  quadruped( 2.15, -3.05, -0.32);
   turtlebot(-3.25, -0.15,  0.7, true);
   turtlebot( 3.45, -0.85, -0.85, false);
 
