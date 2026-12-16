@@ -70,13 +70,48 @@ function conveyor(len, wide, y, legs){
   return {group:g, tex, y};
 }
 
+/* dusk sky: gradient, sun and a few cloud streaks, painted once */
+function skyTexture(){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0,0,0,512);
+  grd.addColorStop(0.00,'#121029');   // zenith
+  grd.addColorStop(0.26,'#2f2347');
+  grd.addColorStop(0.40,'#6d4055');
+  grd.addColorStop(0.48,'#b9644a');
+  grd.addColorStop(0.52,'#e89355');   // horizon
+  grd.addColorStop(0.58,'#f7bd76');
+  grd.addColorStop(1.00,'#6d4631');
+  g.fillStyle = grd; g.fillRect(0,0,1024,512);
+  const sx = 310, sy = 252;
+  const sun = g.createRadialGradient(sx,sy,0,sx,sy,170);
+  sun.addColorStop(0.00,'rgba(255,248,222,1)');
+  sun.addColorStop(0.10,'rgba(255,232,172,0.95)');
+  sun.addColorStop(0.40,'rgba(255,176,96,0.32)');
+  sun.addColorStop(1.00,'rgba(255,150,80,0)');
+  g.fillStyle = sun; g.fillRect(sx-170,sy-170,340,340);
+  for (let i=0;i<16;i++){
+    const y = 150 + Math.random()*110, w = 150 + Math.random()*380, h = 7 + Math.random()*15;
+    g.globalAlpha = 0.18 + Math.random()*0.32;
+    g.fillStyle = i%3 ? '#f0b98e' : '#c68fa0';
+    g.beginPath(); g.ellipse(Math.random()*1024, y, w/2, h, 0, 0, Math.PI*2); g.fill();
+  }
+  g.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
 /* =====================================================================
    01 — BULLWORK : UGV spraying a vineyard
    ===================================================================== */
 function buildVineyard(v){
   const s = v.scene;
   s.background = vGradient([[0,'#1a1726'],[0.38,'#3b2a3d'],[0.68,'#8a5340'],[0.88,'#d08a4e'],[1,'#f0b065']]);
-  s.fog = new THREE.Fog(0x5a3f3c, 26, 78);
+  s.fog = new THREE.Fog(0x7d5243, 30, 86);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24),
+    new THREE.MeshBasicMaterial({map: skyTexture(), side: THREE.BackSide, fog: false}));
+  s.add(sky);
   studio(s, {keyPos:[16,11,-14], keyColor:0xffcf9a, keyI:2.7, sky:0xffb784, ground:0x241f22,
              hemi:0.52, fillColor:0x7d9ad8, fillI:0.5, shadowSize:16, shadowFar:70});
   v.target.set(0,1.7,1.0); v.dist = 16.0; v.az = -0.14; v.elev = 0.30; v.swing = 0.10;
@@ -159,13 +194,13 @@ function buildVineyard(v){
   const batt = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 1.5), darkM);
   batt.position.set(0, 1.12, 0.25); batt.castShadow = true; ugv.add(batt);
   // mast + stereo camera at the front, lidar on the roof
-  const mast = new THREE.Mesh(new THREE.BoxGeometry(0.09,1.5,0.09), M.metal(0x9aa2b2,0.3));
-  mast.position.set(0, 1.95, -1.15); ugv.add(mast);
-  const camBar = new THREE.Mesh(new THREE.BoxGeometry(0.72,0.16,0.13), darkM);
-  camBar.position.set(0, 2.66, -1.17); camBar.castShadow = true; ugv.add(camBar);
+  const mast = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.95,0.08), M.metal(0x9aa2b2,0.3));
+  mast.position.set(0, 1.55, -1.15); ugv.add(mast);
+  const camBar = new THREE.Mesh(new THREE.BoxGeometry(0.72,0.15,0.13), darkM);
+  camBar.position.set(0, 2.10, -1.17); camBar.castShadow = true; ugv.add(camBar);
   [-0.25,0.25].forEach(x=>{
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.052,0.05,14), M.metal(0x11141a,0.15));
-    lens.rotation.x = Math.PI/2; lens.position.set(x, 2.66, -1.24); ugv.add(lens);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.05,14), M.metal(0x11141a,0.15));
+    lens.rotation.x = Math.PI/2; lens.position.set(x, 2.10, -1.24); ugv.add(lens);
   });
   const lidar = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.2,18), darkM);
   lidar.position.set(0, 1.45, -0.25); ugv.add(lidar);
@@ -362,21 +397,20 @@ function buildDrone(v){
   const mark = (mesh, kind)=>{ mesh.userData.th = kind; thermal.push(mesh); return mesh; };
 
   /* terrain with gentle relief */
+  const heightAt = (x,z)=> Math.sin(x*0.07)*1.7 + Math.cos(z*0.055)*2.1 + Math.sin((x+z)*0.028)*2.6;
   const geo = new THREE.PlaneGeometry(170,170,56,56);
   const pos = geo.attributes.position;
   for (let i=0;i<pos.count;i++){
-    const x = pos.getX(i), y = pos.getY(i);
-    pos.setZ(i, Math.sin(x*0.07)*1.7 + Math.cos(y*0.055)*2.1 + Math.sin((x+y)*0.028)*2.6);
+    pos.setZ(i, heightAt(pos.getX(i), -pos.getY(i)));   // local +Y becomes world -Z
   }
   geo.computeVertexNormals();
   const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:0x37502f, roughness:1, flatShading:true}));
   terrain.rotation.x = -Math.PI/2; terrain.receiveShadow = true; s.add(terrain);
   mark(terrain, 'cold');
-  const heightAt = (x,z)=> Math.sin(x*0.07)*1.7 + Math.cos(z*0.055)*2.1 + Math.sin((x+z)*0.028)*2.6;
 
   /* trees */
-  const trunkG = new THREE.CylinderGeometry(0.16,0.24,1.3,6);
-  const crownG = new THREE.ConeGeometry(1.5,4.4,7);
+  const trunkG = new THREE.CylinderGeometry(0.15,0.25,1.9,6);
+  const crownG = new THREE.ConeGeometry(1.45,4.0,7);
   const trunkM = M.matte(0x3a2a22), crownM = new THREE.MeshStandardMaterial({color:0x24401f, roughness:1, flatShading:true});
   const trunks = new THREE.InstancedMesh(trunkG, trunkM, 90);
   const crowns = new THREE.InstancedMesh(crownG, crownM, 90);
@@ -386,9 +420,9 @@ function buildDrone(v){
     let x = rnd(-42,42), z = rnd(-42,42);
     if (Math.hypot(x,z) < 11){ x += 15; z += 12; }
     const h = heightAt(x,z), sc = rnd(0.7,1.5);
-    d2.position.set(x, h+0.65*sc, z); d2.scale.setScalar(sc); d2.rotation.set(0,rnd(0,6),0); d2.updateMatrix();
+    d2.position.set(x, h + 0.95*sc, z); d2.scale.setScalar(sc); d2.rotation.set(0,rnd(0,6),0); d2.updateMatrix();
     trunks.setMatrixAt(i, d2.matrix);
-    d2.position.y = h + (1.3*sc) + 2.2*sc*0.5; d2.updateMatrix();
+    d2.position.y = h + 3.4*sc; d2.updateMatrix();   // canopy base overlaps the trunk top
     crowns.setMatrixAt(i, d2.matrix);
   }
   s.add(trunks, crowns); mark(trunks,'cool'); mark(crowns,'cool');
@@ -605,6 +639,14 @@ function so101(flip){
     const f = new THREE.Mesh(new THREE.BoxGeometry(0.028,0.075,0.16), trimM);
     f.position.set(sgn*0.05, 0, 0.19); wrist.add(f); fingers.push({mesh:f, sgn});
   });
+  // wrist camera — what the policy actually sees from the hand
+  const wcBody = new THREE.Mesh(new THREE.BoxGeometry(0.085,0.07,0.1), M.paint(0x15181f,0.4));
+  wcBody.position.set(0, 0.1, 0.1); wrist.add(wcBody);
+  const wcLens = new THREE.Mesh(new THREE.CylinderGeometry(0.026,0.031,0.035,10), M.metal(0x0a0c11,0.1));
+  wcLens.rotation.x = Math.PI/2; wcLens.position.set(0, 0.1, 0.168); wrist.add(wcLens);
+  const wcLed = new THREE.Mesh(new THREE.SphereGeometry(0.009,6,6), M.glow(0x74ff9a,2.4));
+  wcLed.position.set(0.036, 0.128, 0.12); wrist.add(wcLed);
+
   const tip = new THREE.Object3D(); tip.position.z = 0.285; wrist.add(tip);
 
 
@@ -637,7 +679,7 @@ function buildFold(v){
   s.background = vGradient([[0,'#161a24'],[0.55,'#222836'],[1,'#39404f']]);
   studio(s, {keyPos:[3,5,3], keyColor:0xffffff, keyI:1.55, sky:0xcddcf7, ground:0x262a33,
              hemi:0.42, fillColor:0xa8bfe8, fillI:0.38, shadowSize:4, shadowFar:20});
-  v.target.set(0,0.70,0.05); v.dist = 4.4; v.az = 0.1; v.elev = 0.48; v.swing = 0.42;
+  v.target.set(0,0.92,0.02); v.dist = 5.0; v.az = 0.1; v.elev = 0.44; v.swing = 0.40;
 
   /* bench */
   const TY = 0.52;
@@ -651,6 +693,25 @@ function buildFold(v){
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), M.matte(0x1b1f28));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
+
+  /* ---------------- overhead camera rig ---------------- */
+  const railM = M.metal(0x7b8498, 0.35);
+  [-1.2, 1.2].forEach(x=>{
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.06,1.5,0.06), railM);
+    post.position.set(x, TY + 0.75, -0.78); post.castShadow = true; s.add(post);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.03,0.16), railM);
+    foot.position.set(x, TY + 0.015, -0.78); s.add(foot);
+  });
+  const xbar = new THREE.Mesh(new THREE.BoxGeometry(2.46,0.06,0.06), railM);
+  xbar.position.set(0, TY + 1.5, -0.78); s.add(xbar);
+  const boom = new THREE.Mesh(new THREE.BoxGeometry(0.055,0.055,0.88), railM);
+  boom.position.set(0, TY + 1.5, -0.34); s.add(boom);
+  const oCam = new THREE.Mesh(new THREE.BoxGeometry(0.21,0.16,0.21), M.paint(0x15181f,0.4));
+  oCam.position.set(0, TY + 1.44, 0.06); oCam.castShadow = true; s.add(oCam);
+  const oLens = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.068,0.07,14), M.metal(0x0a0c11,0.1));
+  oLens.position.set(0, TY + 1.33, 0.06); s.add(oLens);
+  const oLed = new THREE.Mesh(new THREE.SphereGeometry(0.016,8,6), M.glow(0x74ff9a,2.4));
+  oLed.position.set(0.085, TY + 1.5, 0.06); s.add(oLed);
 
   /* ---------------- cloth ---------------- */
   const N = 13, W = 0.92, D = 0.74;
@@ -964,7 +1025,15 @@ function buildScara(v){
     m.visible = false; s.add(m);
     items.push({mesh:m, cls, x:-99, z:0, y:BY+0.3, state:'idle', seen:false, label:null, yaw:rnd(0,6)});
   }
-  let spawnT = 0, rate = 0.55, nextIn = 1.5;
+  // pre-load the belt: it used to take ~15 s for the first pepper to walk into shot
+  [-6.4, -4.4, -2.3, -0.3].forEach((x0, i)=>{
+    const o = items[i], cls = CLASSES[i % CLASSES.length];
+    o.cls = cls;
+    o.mesh.children[0].material = PEPPER_MAT[cls.name];
+    o.x = x0; o.z = rnd(-0.3,0.3); o.y = BY + 0.3;
+    o.state = 'belt'; o.seen = x0 > -3.6; o.mesh.visible = true;
+  });
+  let spawnT = 0, rate = 0.85, nextIn = 1.2;
   const elCounts = $('sc-counts'), elState = $('sc-state');
   const rateEl = $('sc-rate');
   if (rateEl) rateEl.addEventListener('input', ()=> rate = +rateEl.value/16);
@@ -992,7 +1061,7 @@ function buildScara(v){
     /* spawn */
     spawnT += dt;
     if (spawnT > nextIn){
-      spawnT = 0; nextIn = rnd(2.6,3.8)/Math.max(0.35, rate/0.55);
+      spawnT = 0; nextIn = rnd(2.0,3.0)/Math.max(0.35, rate/0.85);
       const free = items.find(o=> o.state==='idle');
       if (free){
         const cls = CLASSES[(Math.random()*3)|0];

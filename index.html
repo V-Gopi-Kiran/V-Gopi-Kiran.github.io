@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--page:#0a0c12;--ink:#eef2fb;--dim:#8f9cba;--faint:#5e6b8a;--line:rgba(145,170,225,.16);--card:rgba(17,22,36,.6);--accent:#7fd8ff}
+:root{--page:#05070b;--ink:#f2f6ff;--dim:#a9b7d4;--faint:#6b789a;--line:rgba(150,175,230,.18);--card:rgba(17,22,36,.6);--panel:#0c1017;--accent:#7fd8ff}
 *{box-sizing:border-box}
 html{background:var(--page);scroll-behavior:smooth}
 body{margin:0;background:transparent;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -33,7 +33,7 @@ a{color:inherit}
 <style>
 #gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
 #shell{position:relative;z-index:1}
-.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+.wrap{max-width:1500px;margin:0 auto;padding:0 32px}
 @media (max-width:760px){.wrap{padding:0 18px}}
 </style>
 
@@ -98,9 +98,9 @@ a{color:inherit}
 <!-- ============================ CHAPTERS ============================ -->
 <style>
 .chapter{padding:60px 0 110px}
-.chapter .wrap{display:grid;grid-template-columns:1fr 1fr;gap:58px;align-items:start}
+.chapter .wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:44px;align-items:start}
 .chapter:nth-of-type(even) .stage{order:2}
-.stage{position:sticky;top:86px;align-self:start;height:min(74vh,660px);border-radius:26px;overflow:hidden;background:rgba(255,255,255,.012)}
+.stage{position:sticky;top:86px;align-self:start;height:min(84vh,800px);border-radius:26px;overflow:hidden;background:rgba(255,255,255,.012)}
 .stage .mask{position:absolute;inset:0;border-radius:26px;pointer-events:none;box-shadow:0 0 0 600px var(--page),inset 0 0 0 1px rgba(160,190,240,.14)}
 .stage .grab{position:absolute;inset:0;cursor:grab;touch-action:pan-y}
 .stage .grab:active{cursor:grabbing}
@@ -127,14 +127,14 @@ a{color:inherit}
 .ret span{position:absolute;top:-19px;left:0;font-size:9px;color:var(--a);white-space:nowrap}
 .ret.on{opacity:1}
 /* copy column */
-.copy{padding-top:14px;position:relative;z-index:2}
+.copy{padding:30px 32px 34px;background:var(--panel);border:1px solid var(--line);border-radius:22px;position:relative;z-index:2}
 .copy .num{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:2.4px;color:var(--a);text-transform:uppercase;margin-bottom:16px}
 .copy h2{font-size:clamp(28px,4vw,46px);line-height:1.04;letter-spacing:-1.4px;margin:0 0 6px}
 .copy .role{font-size:15.5px;color:var(--ink);opacity:.92}
 .copy .when{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--faint);margin-top:7px}
-.copy p{font-size:15px;line-height:1.72;color:var(--dim);margin:22px 0 0;max-width:520px}
+.copy p{font-size:15.3px;line-height:1.74;color:var(--dim);margin:22px 0 0;max-width:560px}
 .copy .pts{list-style:none;margin:26px 0 0;padding:0}
-.copy .pts li{position:relative;padding-left:20px;margin-bottom:13px;font-size:14.6px;line-height:1.62;color:#c3cee6}
+.copy .pts li{position:relative;padding-left:20px;margin-bottom:13px;font-size:14.9px;line-height:1.64;color:#dbe3f5}
 .copy .pts li:before{content:"";position:absolute;left:0;top:9px;width:7px;height:7px;border-radius:2px;background:var(--a)}
 .copy .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:28px}
 .copy .chip{font-family:"JetBrains Mono",monospace;font-size:11px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--dim)}
@@ -146,7 +146,7 @@ a{color:inherit}
   .chapter:nth-of-type(even) .stage{order:0}
   /* not sticky when stacked: the copy would scroll straight over the scene */
   .stage{position:static;height:44vh;min-height:280px;margin-bottom:4px}
-  .copy{padding-top:0}
+  .copy{padding:22px 20px 26px}
 }
 </style>
 
@@ -251,7 +251,7 @@ a{color:inherit}
         <div class="tl"><div class="tag key">ctrlX</div><div class="tag">SCARA cell</div><div class="tag">behaviour trees</div></div>
         <div class="tr"><div class="tag mono" id="sc-counts">RED 0 · YEL 0 · GRN 0</div></div>
         <div class="bl"><div class="tag" id="sc-state">inspect · classify · place</div></div>
-        <div class="br"><span class="tag">rate</span><input type="range" id="sc-rate" min="4" max="16" value="9"></div>
+        <div class="br"><span class="tag">rate</span><input type="range" id="sc-rate" min="4" max="16" value="14"></div>
       </div>
       <div class="mask"></div>
     </div>
