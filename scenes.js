@@ -176,17 +176,54 @@ function daySky(){
   return t;
 }
 
+/* Daylight for the sky dome. Same idea as the dusk one: a graded ramp with
+   colour washes over it so it is not a flat blue, plus small cumulus. */
+function daySkyDome(){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0,0,0,512);
+  grd.addColorStop(0.00,'#1a56b4');   // zenith
+  grd.addColorStop(0.17,'#2d74cd');
+  grd.addColorStop(0.33,'#559fdf');
+  grd.addColorStop(0.45,'#8ec6ea');
+  grd.addColorStop(0.52,'#bedbe8');   // horizon
+  grd.addColorStop(0.60,'#b9c6a8');
+  grd.addColorStop(1.00,'#6d7a56');   // below the skyline, hidden by the ground
+  g.fillStyle = grd; g.fillRect(0,0,1024,512);
+  [['#ffd7a2',0.14,252],['#2f63c6',0.11,70],['#9ad6e8',0.08,195]].forEach(([col,a,y])=>{
+    const w = g.createRadialGradient(512,y,0,512,y,640);
+    w.addColorStop(0,col); w.addColorStop(1,'rgba(0,0,0,0)');
+    g.globalAlpha = a; g.fillStyle = w; g.fillRect(0,0,1024,512);
+  });
+  g.globalAlpha = 1;
+  for (let i=0;i<24;i++){
+    const cx = Math.random()*1024, cy = 50 + Math.random()*175, sc = 0.55 + Math.random()*0.85;
+    const alpha = 0.52 - (cy/512)*0.4;
+    for (let k=0;k<7;k++){
+      const bx = cx + (Math.random()-0.5)*125*sc, by = cy + (Math.random()-0.5)*26*sc;
+      const r = (16 + Math.random()*27)*sc;
+      const gr = g.createRadialGradient(bx, by, 0, bx, by, r);
+      gr.addColorStop(0, 'rgba(255,255,255,' + Math.max(0.05,alpha).toFixed(2) + ')');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
 /* patchy dry earth, so the orchard floor is not a flat colour */
 function soilTexture(){
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#4b3b2b'; g.fillRect(0,0,256,256);
+  g.fillStyle = '#7a6040'; g.fillRect(0,0,256,256);
   for (let i=0;i<2600;i++){
     const r = 1.5 + Math.random()*7;
     const tone = 0.62 + Math.random()*0.42;
-    g.fillStyle = 'rgba(' + ((66+Math.random()*40)*tone|0) + ',' +
-                            ((50+Math.random()*30)*tone|0) + ',' +
-                            ((35+Math.random()*24)*tone|0) + ',0.18)';
+    g.fillStyle = 'rgba(' + ((118+Math.random()*44)*tone|0) + ',' +
+                            ((94+Math.random()*34)*tone|0) + ',' +
+                            ((62+Math.random()*26)*tone|0) + ',0.16)';
     g.beginPath(); g.arc(Math.random()*256, Math.random()*256, r, 0, 7); g.fill();
   }
   const t = new THREE.CanvasTexture(c);
@@ -637,9 +674,9 @@ function buildDrone(v){
   const trunkG = new THREE.CylinderGeometry(0.15,0.25,1.9,6);
   const crownG = new THREE.ConeGeometry(1.45,4.0,7);
   const trunkM = M.matte(0x3a2a22), crownM = new THREE.MeshStandardMaterial({color:0x24401f, roughness:1, flatShading:true});
-  const TREES = 90;
-  const trunks = new THREE.InstancedMesh(trunkG, trunkM, TREES);
-  const crowns = new THREE.InstancedMesh(crownG, crownM, TREES);
+  const TREES = 130, FAR_TREES = 150, ALL_TREES = TREES + FAR_TREES;
+  const trunks = new THREE.InstancedMesh(trunkG, trunkM, ALL_TREES);
+  const crowns = new THREE.InstancedMesh(crownG, crownM, ALL_TREES);
   crowns.castShadow = true;
 
   // a fixed sequence, so the wood looks the same on every visit
@@ -676,10 +713,7 @@ function buildDrone(v){
 
   const d2 = new THREE.Object3D();
   let placed = 0;
-  for (let guard=0; guard<4000 && placed<TREES; guard++){
-    const x = rr(-42,42), z = rr(-42,42), sc = rr(0.7,1.5);
-    if (Math.hypot(x,z) < 11) continue;
-    if (blocksAnything(x, z, sc)) continue;
+  function plant(x, z, sc){
     const h = heightAt(x,z);
     d2.position.set(x, h + 0.95*sc, z); d2.scale.setScalar(sc);
     d2.rotation.set(0, rr(0,6), 0); d2.updateMatrix();
@@ -687,6 +721,20 @@ function buildDrone(v){
     d2.position.y = h + 3.4*sc; d2.updateMatrix();   // canopy base overlaps the trunk top
     crowns.setMatrixAt(placed, d2.matrix);
     placed++;
+  }
+  for (let guard=0; guard<9000 && placed<TREES; guard++){
+    const x = rr(-48,48), z = rr(-48,48), sc = rr(0.7,1.5);
+    if (Math.hypot(x,z) < 11) continue;
+    if (blocksAnything(x, z, sc)) continue;
+    plant(x, z, sc);
+  }
+  // A thicker wood further out. Everything that matters sits in front of z=-26,
+  // so trees beyond that are always behind the subjects and can never hide one
+  // — no sightline test needed, and the distance reads as real forest.
+  for (let guard=0; guard<9000 && placed<ALL_TREES; guard++){
+    const x = rr(-105,105), z = rr(-105,-30), sc = rr(0.75,1.6);
+    if (Math.hypot(x,z) > 108) continue;
+    plant(x, z, sc);
   }
   trunks.count = crowns.count = placed;
   v.__trees = placed;
@@ -1610,13 +1658,17 @@ function pomegranate(){
 
 function buildPomo(v){
   const s = v.scene;
-  s.background = daySky();
-  studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:1.95, sky:0x9fcdff, ground:0x6d5a42,
+  s.background = vGradient([[0,'#1a56b4'],[0.5,'#6fb0e4'],[1,'#bedbe8']]);
+  studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:1.95, sky:0x9fcdff, ground:0x7a6040,
              hemi:0.7, fillColor:0xcfe4ff, fillI:0.45, shadowSize:16, shadowFar:60});
   v.target.set(-0.9,1.1,0.9); v.dist = 20; v.az = 0.40; v.elev = 0.26; v.swing = 0.16;
-  s.fog = new THREE.Fog(0xc2dff0, 60, 165);
+  // a dome rather than fog: the ground then meets a clean skyline, with none of
+  // the white haze band that a fogged horizon was leaving behind
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24),
+    new THREE.MeshBasicMaterial({map: daySkyDome(), side: THREE.BackSide, fog: false}));
+  s.add(dome);
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x4b3b2b));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x7a6040));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
 
   const BY = 1.0, LEN = 10.6, WIDE = 1.2;
@@ -1656,41 +1708,33 @@ function buildPomo(v){
   for (let r=0;r<4;r++) for (let i=0;i<9;i++)
     pomTree(-23 + i*5.4 + rnd(-1,1), -8.5 - r*4.8 + rnd(-1.2,1.2), r === 0);
   // a far treeline, so the horizon recedes into something instead of a blank fade
-  // Flat and unlit, and out of the fog's reach: a lit, fogged treeline turned
-  // into pale peaks. This is a hand-picked haze tone instead, so it reads as a
-  // wooded ridge sitting on the horizon.
-  const farM = new THREE.MeshBasicMaterial({color:0x8fa9a4, fog:false});
-  const farG = new THREE.IcosahedronGeometry(1, 0);
-  for (let i=0;i<64;i++){
-    const blob = new THREE.Mesh(farG, farM);
-    const r = rnd(5,9.5);
-    blob.position.set(-190 + i*6 + rnd(-2.5,2.5), rnd(-1.5,0.6), -116 + rnd(-14,14));
-    blob.scale.set(r, r*rnd(0.4,0.62), r);
-    blob.rotation.y = rnd(0,6);
-    s.add(blob);
-  }
   // a near-side row, kept out wide so it frames the shot instead of blocking it
   [[-17.5, 7.5], [-14.5, 12.5], [-21, 13], [15.5, 7], [19, 12], [13, 13.5]]
     .forEach(([tx,tz])=> pomTree(tx + rnd(-1,1), tz + rnd(-1,1), false));
 
   // grass tufts, taller weeds and dirt clods, thinned out where the line stands
   const clearOf = (x,z)=> !(Math.abs(z) < 3.6 && x > -11.5 && x < 10.5);
-  function scatter(geo, mat, count, sy){
-    const im = new THREE.InstancedMesh(geo, mat, count);
+  // Weeds grow in clumps, not evenly spaced. Scattering them one by one over
+  // the whole field was what made the ground look pricked with green spikes.
+  function clumps(geo, mat, patches, per, sy, spread){
+    const im = new THREE.InstancedMesh(geo, mat, patches*per);
     const d = new THREE.Object3D();
     let k = 0;
-    for (let i=0; i<count*5 && k<count; i++){
-      const x = rnd(-30,28), z = rnd(-28,11);
-      if (!clearOf(x,z)) continue;
-      d.position.set(x, sy, z);
-      d.rotation.set(rnd(-0.12,0.12), rnd(0,6), rnd(-0.12,0.12));
-      d.scale.set(rnd(0.7,1.3), rnd(0.6,1.4), rnd(0.7,1.3));
-      d.updateMatrix(); im.setMatrixAt(k++, d.matrix);
+    for (let c=0; c<patches*4 && k < patches*per; c++){
+      const cx = rnd(-30,28), cz = rnd(-28,11);
+      if (!clearOf(cx,cz)) continue;
+      const nHere = 2 + ((Math.random()*per)|0);
+      for (let i=0;i<nHere && k<patches*per;i++){
+        d.position.set(cx + rnd(-spread,spread), sy, cz + rnd(-spread,spread));
+        d.rotation.set(rnd(-0.16,0.16), rnd(0,6), rnd(-0.16,0.16));
+        d.scale.set(rnd(0.6,1.15), rnd(0.5,1.25), rnd(0.6,1.15));
+        d.updateMatrix(); im.setMatrixAt(k++, d.matrix);
+      }
     }
     im.count = k; s.add(im); return im;
   }
-  scatter(new THREE.ConeGeometry(0.07, 0.22, 4), M.matte(0x2a441a), 620, 0.11);
-  scatter(new THREE.ConeGeometry(0.032, 0.42, 3), M.matte(0x3d5a26), 220, 0.21);
+  clumps(new THREE.ConeGeometry(0.1, 0.17, 5), M.matte(0x5a6b34), 95, 7, 0.085, 0.42);
+  clumps(new THREE.ConeGeometry(0.035, 0.34, 3), M.matte(0x6d7c3c), 40, 4, 0.17, 0.3);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
   const TRAY_X = -8.6, LIP_X = -7.3;
@@ -1845,8 +1889,8 @@ function buildPomo(v){
   });
 
   /* ---- someone working the near tree into the infeed tray ---- */
-  pomTree(-10.5, 1.1, true);
-  const picker = new THREE.Group(); picker.position.set(-8.9, 0, 2.5);
+  pomTree(-11.9, -2.5, true);
+  const picker = new THREE.Group(); picker.position.set(-10.7, 0, -0.5);
   picker.rotation.y = -0.75; picker.scale.setScalar(1.12); s.add(picker);
   const skinM = M.matte(0xc08a62), shirtM = M.matte(0x44709e), legM = M.matte(0x2c3140);
   const strawM = M.matte(0xd3bd82);
@@ -1941,6 +1985,14 @@ function buildPomo(v){
     if (st.held.length > (st.cap || 5)) retire(st.held.shift());
   }
   function retire(f){ f.state = 'retire'; f.shrink = 0; f.host = null; f.asleep = false; }
+  function clearBatch(){
+    for (const st of CRATES){
+      for (const f of st.held) retire(f);
+      st.held.length = 0;
+      st.n = 0;
+    }
+    graded = 0; rejects = 0;
+  }
 
   let rate = 0.7, spawnT = 0, nextIn = 0.8, graded = 0, rejects = 0, startT = 0;
   const elCounts = $('pg-counts'), elTp = $('pg-tp'), elState = $('pg-state');
@@ -1949,11 +2001,17 @@ function buildPomo(v){
   const notes = ['HOG + LBP + Gabor → transformer head','3-view capture · 1280×720 @ 30 fps',
                  'solenoid offset 240 ms from trigger','edge inference on Raspberry Pi'];
 
+  const CRATES = [...stations, ...sizers];
   v.__sizers = sizers;
-  v.__crates = [...stations, ...sizers];
+  v.__crates = CRATES;
   v.update = (t, dt)=>{
     startT += dt;
     belt.tex.offset.x -= (rate*2*dt)/1.2;
+
+    // once the crates are full the batch goes off to packing and a new one starts
+    let heldNow = 0;
+    for (const st of CRATES) heldNow += st.held.length;
+    if (heldNow >= 16) clearBatch();
 
     spawnT += dt;
     if (spawnT > nextIn){
