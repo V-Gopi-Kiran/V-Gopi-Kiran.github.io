@@ -357,16 +357,21 @@ function initSectionSnap(){
     const from = scrollY, dist = centreOf(el) - from;
     if (!dist){ freeAt = performance.now(); return; }
     if (reduce){ scrollTo(0, from + dist); freeAt = performance.now() + SETTLE; return; }
-    root.style.scrollSnapType = 'none';     // don't let CSS snap fight the glide
+    root.style.scrollSnapType  = 'none';    // don't let CSS snap fight the glide
+    root.style.scrollBehavior  = 'auto';    // nor the CSS smooth-scroll
     freeAt = Infinity;                      // locked until this lands
     const t0 = performance.now();
     cancelAnimationFrame(raf);
     const step = (now)=>{
       const p = Math.min(1, (now - t0) / GLIDE);
       const e = 1 - Math.pow(1 - p, 3);     // easeOutCubic: off the mark at once
-      scrollTo(0, from + dist*e);
+      scrollTo({top: from + dist*e, behavior: 'instant'});
       if (p < 1) raf = requestAnimationFrame(step);
-      else { root.style.scrollSnapType = ''; freeAt = performance.now() + SETTLE; }
+      else {
+        root.style.scrollSnapType = '';
+        root.style.scrollBehavior = '';
+        freeAt = performance.now() + SETTLE;
+      }
     };
     raf = requestAnimationFrame(step);
   }
