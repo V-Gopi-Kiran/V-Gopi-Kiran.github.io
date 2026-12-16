@@ -629,29 +629,29 @@ function buildDrone(v){
 
   /* two burning sites in the distance, so the sweep reads as a real callout */
   const fires = [];
-  [[-16, 11], [14, -15]].forEach(([fx, fz])=>{
+  [[-22, -19], [3, -24]].forEach(([fx, fz])=>{
     const grp = new THREE.Group();
     grp.position.set(fx, heightAt(fx, fz), fz); s.add(grp);
-    const scorch = new THREE.Mesh(new THREE.CircleGeometry(3.0, 20),
+    const scorch = new THREE.Mesh(new THREE.CircleGeometry(3.6, 20),
       new THREE.MeshBasicMaterial({color:0x140e0b, transparent:true, opacity:0.75, depthWrite:false}));
     scorch.rotation.x = -Math.PI/2; scorch.position.y = 0.15; grp.add(scorch);
     const flames = [];
     for (let i=0;i<4;i++){
-      const h = 3.0 - i*0.45;
-      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.95 - i*0.15, h, 7),
+      const h = 4.6 - i*0.7;
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(1.45 - i*0.22, h, 7),
         new THREE.MeshBasicMaterial({color: i%2 ? 0xff6a12 : 0xffc24a,
           transparent:true, opacity:0.85, depthWrite:false}));
-      fl.position.set(rnd(-0.55,0.55), h/2 + 0.1, rnd(-0.55,0.55));
+      fl.position.set(rnd(-0.8,0.8), h/2 + 0.1, rnd(-0.8,0.8));
       grp.add(fl); flames.push({m:fl, h});
     }
-    const glow = new THREE.PointLight(0xff8a2a, 2.0, 26, 2);
-    glow.position.y = 1.8; grp.add(glow);
+    const glow = new THREE.PointLight(0xff8a2a, 3.0, 34, 2);
+    glow.position.y = 2.4; grp.add(glow);
     const SM = 34, spos = new Float32Array(SM*3), life = [];
     for (let i=0;i<SM;i++) life.push(Math.random());
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(spos,3));
     const smoke = new THREE.Points(sg, new THREE.PointsMaterial({map:dotTexture(),
-      color:0x6c6b74, size:3.6, transparent:true, opacity:0.4, depthWrite:false, sizeAttenuation:true}));
+      color:0x74737c, size:5.4, transparent:true, opacity:0.42, depthWrite:false, sizeAttenuation:true}));
     grp.add(smoke);
     fires.push({flames, glow, sg, life, smoke, seed: Math.random()*9});
   });
@@ -739,9 +739,9 @@ function buildDrone(v){
         f.life[i] += dt*0.16;
         if (f.life[i] > 1) f.life[i] -= 1;
         const L = f.life[i];
-        arr[i*3]   = Math.sin(L*5.5 + i)*2.4*L;
-        arr[i*3+1] = 2.0 + L*13;
-        arr[i*3+2] = Math.cos(L*4.5 + i*1.3)*2.0*L;
+        arr[i*3]   = Math.sin(L*5.5 + i)*3.2*L;
+        arr[i*3+1] = 3.0 + L*18;
+        arr[i*3+2] = Math.cos(L*4.5 + i*1.3)*2.8*L;
       }
       f.sg.attributes.position.needsUpdate = true;
       f.smoke.material.opacity = thermOn ? 0.16 : 0.4;
@@ -1273,7 +1273,7 @@ function buildScara(v){
           lab.position.set(o.x, BY+0.85, o.z); s.add(lab);
           o.label = {spr:lab, age:0};
         }
-        if (o.x > LEN/2 + 0.6){ o.state='idle'; o.mesh.visible=false; }
+        if (o.x > LEN/2 - 0.55){ o.state='idle'; o.mesh.visible=false; }
       }
       if (o.label){
         o.label.age += dt;
@@ -1468,11 +1468,11 @@ function buildPomo(v){
     const pad = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.3,0.07), M.rubber(0x262b36));
     pad.position.set(0, BY+0.3, -0.42); grp.add(pad);
     // chute on the near side
-    const chute = new THREE.Mesh(new THREE.BoxGeometry(0.9,0.04,1.5), M.metal(0x97a0b2,0.3));
-    chute.position.set(0, BY-0.18, 1.35); chute.rotation.x = -0.42; chute.receiveShadow = true; grp.add(chute);
+    const chute = new THREE.Mesh(new THREE.BoxGeometry(0.9,0.04,1.9), M.metal(0x97a0b2,0.3));
+    chute.position.set(0, BY-0.14, 1.52); chute.rotation.x = -0.55; chute.receiveShadow = true; grp.add(chute);
     [-1,1].forEach(sg=>{
-      const w = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.22,1.5), M.metal(0x97a0b2,0.3));
-      w.position.set(sg*0.45, BY-0.08, 1.35); w.rotation.x = -0.42; grp.add(w);
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.24,1.9), M.metal(0x97a0b2,0.3));
+      w.position.set(sg*0.45, BY-0.03, 1.52); w.rotation.x = -0.55; grp.add(w);
     });
     // bin
     const bin = new THREE.Group(); bin.position.set(0,0,2.5); grp.add(bin);
@@ -1545,10 +1545,10 @@ function buildPomo(v){
         f.x += rate*0.7*dt;
         f.mesh.rotation.x -= f.vz*dt/0.27;
         if (f.z > 0.75){                       // runs out onto the chute
-          f.y = BY + 0.36 - (f.z-0.75)*0.44;
+          f.y = BY + 0.36 - (f.z-0.75)*0.62;
           f.vz = Math.max(1.6, f.vz*0.995);
         }
-        if (f.z > 2.1){                        // into the bin
+        if (f.z > 2.3){                        // over the crate, lands in it
           const st = stations.find(x=> x.name === f.grade.name);
           f.state = 'binned';
           const slot = st.held.length;
