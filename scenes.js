@@ -181,16 +181,16 @@ function soilTexture(){
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const g = c.getContext('2d');
   g.fillStyle = '#4b3b2b'; g.fillRect(0,0,256,256);
-  for (let i=0;i<1400;i++){
-    const r = 2 + Math.random()*13;
-    const tone = 0.5 + Math.random()*0.5;
-    g.fillStyle = 'rgba(' + ((60+Math.random()*44)*tone|0) + ',' +
-                            ((46+Math.random()*34)*tone|0) + ',' +
-                            ((32+Math.random()*26)*tone|0) + ',0.55)';
+  for (let i=0;i<2600;i++){
+    const r = 1.5 + Math.random()*7;
+    const tone = 0.62 + Math.random()*0.42;
+    g.fillStyle = 'rgba(' + ((66+Math.random()*40)*tone|0) + ',' +
+                            ((50+Math.random()*30)*tone|0) + ',' +
+                            ((35+Math.random()*24)*tone|0) + ',0.3)';
     g.beginPath(); g.arc(Math.random()*256, Math.random()*256, r, 0, 7); g.fill();
   }
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14,14);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24,24);
   if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
   return t;
 }
@@ -1553,7 +1553,8 @@ function buildPomo(v){
   s.background = daySky();
   studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:2.5, sky:0x9fcdff, ground:0x6d5a42,
              hemi:0.85, fillColor:0xcfe4ff, fillI:0.5, shadowSize:16, shadowFar:60});
-  v.target.set(0,1.1,0.9); v.dist = 22; v.az = 0.40; v.elev = 0.42; v.swing = 0.16;
+  v.target.set(0,1.1,0.9); v.dist = 23; v.az = 0.40; v.elev = 0.26; v.swing = 0.16;
+  s.fog = new THREE.Fog(0xd0e4f5, 42, 118);
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x4b3b2b));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
@@ -1605,18 +1606,18 @@ function buildPomo(v){
     const d = new THREE.Object3D();
     let k = 0;
     for (let i=0; i<count*5 && k<count; i++){
-      const x = rnd(-30,28), z = rnd(-28,15);
+      const x = rnd(-30,28), z = rnd(-28,6.5);
       if (!clearOf(x,z)) continue;
       d.position.set(x, sy, z);
       d.rotation.set(rnd(-0.12,0.12), rnd(0,6), rnd(-0.12,0.12));
-      d.scale.set(rnd(0.7,1.5), rnd(0.6,1.8), rnd(0.7,1.5));
+      d.scale.set(rnd(0.7,1.3), rnd(0.6,1.4), rnd(0.7,1.3));
       d.updateMatrix(); im.setMatrixAt(k++, d.matrix);
     }
     im.count = k; s.add(im); return im;
   }
-  scatter(new THREE.ConeGeometry(0.11, 0.34, 4), M.matte(0x557a39), 300, 0.16);
-  scatter(new THREE.ConeGeometry(0.05, 0.62, 3), M.matte(0x6d8c45), 120, 0.3);
-  scatter(new THREE.DodecahedronGeometry(0.11,0), M.matte(0x6a5a46), 90, 0.07);
+  scatter(new THREE.ConeGeometry(0.07, 0.22, 4), M.matte(0x47632d), 440, 0.11);
+  scatter(new THREE.ConeGeometry(0.032, 0.42, 3), M.matte(0x5e7c37), 160, 0.21);
+  scatter(new THREE.DodecahedronGeometry(0.085,0), M.matte(0x6a5a46), 110, 0.055);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
   const TRAY_X = -8.6, LIP_X = -7.3;
