@@ -7,6 +7,14 @@
 const $ = id => document.getElementById(id);
 let TMPV;   // created once the 3D library is confirmed present
 
+/* Damping a heading with a plain lerp spins the long way round whenever the
+   target angle crosses +/-pi — that was the drone's periodic backflip. */
+function dampAngle(cur, target, lambda, dt){
+  let d = target - cur;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  return cur + d * (1 - Math.exp(-lambda*dt));
+}
+
 /* ---------------------------------------------------------------------
    shared bits
    --------------------------------------------------------------------- */
@@ -33,6 +41,36 @@ function beltTexture(){
     g.globalAlpha = .5; g.fillStyle = '#0f1218';
     for (let i=0;i<220;i++) g.fillRect(Math.random()*w, Math.random()*h, 1.4, 1.4);
   });
+}
+
+/* A slatted wooden crate with a painted end plate in the grade's colour.
+   Used by both grading lines so the two cells look like the same packhouse. */
+function woodenCrate(accent, w, h, d){
+  const g = new THREE.Group();
+  const woodA = M.plastic(0x9a6436, 0.88), woodB = M.plastic(0x7d4e28, 0.9);
+  const t = 0.05;
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.095,h,0.095), woodB);
+    post.position.set(sx*(w/2-0.05), h/2, sz*(d/2-0.05));
+    post.castShadow = true; g.add(post);
+  });
+  const rows = 3;
+  for (let r=0;r<rows;r++){
+    const y = 0.11 + r*(h-0.2)/(rows-1);
+    [-1,1].forEach(sz=>{
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(w,0.13,t), r%2?woodA:woodB);
+      sl.position.set(0,y,sz*(d/2)); sl.castShadow = true; g.add(sl);
+    });
+    [-1,1].forEach(sx=>{
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(t,0.13,d), r%2?woodB:woodA);
+      sl.position.set(sx*(w/2),y,0); sl.castShadow = true; g.add(sl);
+    });
+  }
+  const base = new THREE.Mesh(new THREE.BoxGeometry(w-0.04,0.05,d-0.04), woodB);
+  base.position.y = 0.055; base.receiveShadow = true; g.add(base);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(w*0.5,0.18,0.03), M.paint(accent,0.45));
+  plate.position.set(0, h*0.58, d/2 + 0.025); g.add(plate);
+  return g;
 }
 
 /* a conveyor: frame, rollers, moving belt. Returns {group, tex, top} */
@@ -68,6 +106,43 @@ function conveyor(len, wide, y, legs){
     cross.position.set(x, 0.35, 0); g.add(cross);
   }
   return {group:g, tex, y};
+}
+
+/* A bunch of grapes as a single mesh: berry spheres merged into one buffer,
+   so a vineyard full of them still costs one draw call each. */
+function grapeBunchGeometry(){
+  const berry = new THREE.IcosahedronGeometry(0.052, 0);
+  const src = berry.attributes.position.array;
+  const spots = [];
+  const rows = [
+    {y: 0.00, r: 0.105, k: 6},
+    {y:-0.085, r: 0.098, k: 6},
+    {y:-0.165, r: 0.082, k: 5},
+    {y:-0.238, r: 0.063, k: 4},
+    {y:-0.300, r: 0.042, k: 3},
+    {y:-0.350, r: 0.020, k: 1}
+  ];
+  rows.forEach((row, ri)=>{
+    for (let i=0;i<row.k;i++){
+      const a = (i/row.k)*Math.PI*2 + ri*0.7;
+      spots.push([Math.cos(a)*row.r, row.y + rnd(-0.012,0.012), Math.sin(a)*row.r]);
+    }
+    if (row.k > 3) spots.push([rnd(-0.03,0.03), row.y - 0.03, rnd(-0.03,0.03)]);
+  });
+  const out = new Float32Array(src.length * spots.length);
+  spots.forEach((o, si)=>{
+    const base = si * src.length;
+    for (let i=0;i<src.length;i+=3){
+      out[base+i]   = src[i]   + o[0];
+      out[base+i+1] = src[i+1] + o[1];
+      out[base+i+2] = src[i+2] + o[2];
+    }
+  });
+  berry.dispose();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /* dusk sky: no sun, just graded colour and soft cloud banding */
@@ -135,11 +210,11 @@ function buildVineyard(v){
   const postM = M.matte(0x4a3a2b), wireM = M.metal(0x6c7484, 0.4);
   const leafM = new THREE.MeshStandardMaterial({color:0x4e6b2f, roughness:0.92, flatShading:true, envMap:ENVMAP, envMapIntensity:0.2});
   const leafM2= new THREE.MeshStandardMaterial({color:0x5f7d37, roughness:0.92, flatShading:true, envMap:ENVMAP, envMapIntensity:0.2});
-  const grapeM= new THREE.MeshStandardMaterial({color:0x3b1f44, roughness:0.45, metalness:0.05, envMap:ENVMAP, envMapIntensity:0.7});
+  const grapeM= new THREE.MeshStandardMaterial({color:0x5a2a63, roughness:0.26, metalness:0.08, envMap:ENVMAP, envMapIntensity:1.1});
 
   const postG = new THREE.BoxGeometry(0.12, 2.3, 0.12);
   const leafG = new THREE.IcosahedronGeometry(0.62, 0);
-  const grapeG= new THREE.IcosahedronGeometry(0.3, 0);
+  const grapeG= grapeBunchGeometry();
   const vines = [];
   ROWS.forEach((rx, ri)=>{
     // trellis wires run the length of the row
@@ -165,8 +240,9 @@ function buildVineyard(v){
       const clusters = [];
       for (let k=0;k<2;k++){
         const cl = new THREE.Mesh(grapeG, grapeM);
-        cl.position.set(rx>0?-0.26:0.26, 0.95 + rnd(-0.08,0.08), -0.6 + k*1.2);
-        cl.scale.set(0.8, 1.5, 0.8);
+        cl.position.set(rx>0?-0.26:0.26, 1.12 + rnd(-0.07,0.07), -0.6 + k*1.2);
+        cl.scale.setScalar(rnd(0.9,1.2));
+        cl.rotation.y = rnd(0,6);
         cl.castShadow = (ri < 2);
         vine.add(cl); clusters.push(cl);
       }
@@ -274,14 +350,30 @@ function buildVineyard(v){
       nozzles.push({x: sg*1.04, y: h, z: -0.2, side: sg});
     });
   });
-  // drive wheels
-  const tyreG = new THREE.CylinderGeometry(0.46,0.46,0.34,18);
+  // drive wheels: chunky off-road tread. Each wheel is a group (carcass + lugs
+  // + hub) so the whole thing turns together.
+  const tyreG = new THREE.CylinderGeometry(0.44,0.44,0.38,20);
+  const lugG  = new THREE.BoxGeometry(0.44,0.1,0.17);
+  const hubG  = new THREE.CylinderGeometry(0.2,0.2,0.4,12);
+  const rimG  = new THREE.CylinderGeometry(0.27,0.27,0.3,14);
+  const hubM  = M.metal(0xc3cada,0.3), rimM = M.paint(0xe0a21f,0.5);
   [[-1.0,1.0],[1.0,1.0],[-1.0,-0.95],[1.0,-0.95]].forEach(([x,z])=>{
-    const w = new THREE.Mesh(tyreG, tyreM);
-    w.rotation.z = Math.PI/2; w.position.set(x,0.46,z); w.castShadow = true; ugv.add(w);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.36,12), M.metal(0xc3cada,0.3));
-    hub.rotation.z = Math.PI/2; hub.position.set(x,0.46,z); ugv.add(hub);
-    wheels.push(w);
+    const w = new THREE.Group();
+    const carcass = new THREE.Mesh(tyreG, tyreM);
+    carcass.rotation.z = Math.PI/2; carcass.castShadow = true; w.add(carcass);
+    for (let i=0;i<13;i++){                      // tread lugs round the circumference
+      const a = (i/13)*Math.PI*2;
+      const lug = new THREE.Mesh(lugG, tyreM);
+      lug.position.set(0, Math.cos(a)*0.47, Math.sin(a)*0.47);
+      lug.rotation.x = -a;
+      lug.rotation.y = (i%2 ? 0.26 : -0.26);     // staggered chevron
+      lug.castShadow = true;
+      w.add(lug);
+    }
+    const rim = new THREE.Mesh(rimG, rimM); rim.rotation.z = Math.PI/2; w.add(rim);
+    const hub = new THREE.Mesh(hubG, hubM);  hub.rotation.z = Math.PI/2; w.add(hub);
+    w.position.set(x,0.47,z);
+    ugv.add(w); wheels.push(w);
   });
 
   /* ---- spray particles ---- */
@@ -336,7 +428,7 @@ function buildVineyard(v){
     stones.instanceMatrix.needsUpdate = true;
 
     // vehicle life
-    wheels.forEach(w=> w.rotation.x -= d/0.46);
+    wheels.forEach(w=> w.rotation.x -= d/0.47);
     trailerWheels.forEach(w=> w.rotation.x -= d/0.40);
     trailer.position.y = Math.sin(t*4.4 + 1.1)*0.016;
     trailer.rotation.z = Math.sin(t*2.0 + 0.7)*0.018;
@@ -535,6 +627,35 @@ function buildDrone(v){
     footprint.material.color.set(on ? 0xffd27a : 0xff85a8);
   }
 
+  /* two burning sites in the distance, so the sweep reads as a real callout */
+  const fires = [];
+  [[-16, 11], [14, -15]].forEach(([fx, fz])=>{
+    const grp = new THREE.Group();
+    grp.position.set(fx, heightAt(fx, fz), fz); s.add(grp);
+    const scorch = new THREE.Mesh(new THREE.CircleGeometry(3.0, 20),
+      new THREE.MeshBasicMaterial({color:0x140e0b, transparent:true, opacity:0.75, depthWrite:false}));
+    scorch.rotation.x = -Math.PI/2; scorch.position.y = 0.15; grp.add(scorch);
+    const flames = [];
+    for (let i=0;i<4;i++){
+      const h = 3.0 - i*0.45;
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.95 - i*0.15, h, 7),
+        new THREE.MeshBasicMaterial({color: i%2 ? 0xff6a12 : 0xffc24a,
+          transparent:true, opacity:0.85, depthWrite:false}));
+      fl.position.set(rnd(-0.55,0.55), h/2 + 0.1, rnd(-0.55,0.55));
+      grp.add(fl); flames.push({m:fl, h});
+    }
+    const glow = new THREE.PointLight(0xff8a2a, 2.0, 26, 2);
+    glow.position.y = 1.8; grp.add(glow);
+    const SM = 34, spos = new Float32Array(SM*3), life = [];
+    for (let i=0;i<SM;i++) life.push(Math.random());
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(spos,3));
+    const smoke = new THREE.Points(sg, new THREE.PointsMaterial({map:dotTexture(),
+      color:0x6c6b74, size:3.6, transparent:true, opacity:0.4, depthWrite:false, sizeAttenuation:true}));
+    grp.add(smoke);
+    fires.push({flames, glow, sg, life, smoke, seed: Math.random()*9});
+  });
+
   /* flight script */
   let phase = 'search', pt = 0, lock = 0;
   const dronePos = new THREE.Vector3(-6.5, 10, -7.5);
@@ -553,7 +674,7 @@ function buildDrone(v){
     const px = wx, pz = wz, py = heightAt(wx,wz);
     const dx = Math.cos(t*0.1)*0.46, dz = -Math.sin(t*0.082)*0.33;
     person.position.set(px, py, pz);
-    person.rotation.y = Math.atan2(dx, dz);
+    person.rotation.y = dampAngle(person.rotation.y, Math.atan2(dx, dz), 3, dt);
     const gait = Math.sin(t*4.4);
     limbs[0].rotation.x =  gait*0.5; limbs[1].rotation.x = -gait*0.5;
     arms[0].rotation.x  = -gait*0.4; arms[1].rotation.x  =  gait*0.4;
@@ -590,7 +711,7 @@ function buildDrone(v){
     drone.position.y += Math.sin(t*2.2)*0.1;
     drone.rotation.z = damp(drone.rotation.z, clamp((tx-dronePos.x)*0.06,-0.3,0.3), 3, dt);
     drone.rotation.x = damp(drone.rotation.x, clamp((tz-dronePos.z)*0.06,-0.3,0.3), 3, dt);
-    drone.rotation.y = damp(drone.rotation.y, Math.atan2(look.x-dronePos.x, look.z-dronePos.z), 2, dt);
+    drone.rotation.y = dampAngle(drone.rotation.y, Math.atan2(look.x-dronePos.x, look.z-dronePos.z), 2, dt);
     gimbal.lookAt(look);
     beacon.material.emissiveIntensity = (Math.sin(t*6)>0.6) ? 4 : 0.2;
 
@@ -604,6 +725,27 @@ function buildDrone(v){
     cone.rotateX(Math.PI/2);
     footprint.position.set(look.x, gy+0.12, look.z);
     footprint.scale.setScalar(rad*(phase==='search'?1:0.55) * (1 + Math.sin(t*3)*0.03));
+
+    // fires
+    fires.forEach(f=>{
+      f.flames.forEach((fl,i)=>{
+        fl.m.scale.set(0.85 + Math.sin(t*(6+i*2)+f.seed+i)*0.18,
+                       0.8 + Math.sin(t*(8+i)+f.seed)*0.3, 1);
+        fl.m.material.opacity = 0.6 + Math.sin(t*(9+i*1.7)+i)*0.22;
+      });
+      f.glow.intensity = 1.7 + Math.sin(t*7 + f.seed)*0.7;
+      const arr = f.sg.attributes.position.array;
+      for (let i=0;i<f.life.length;i++){
+        f.life[i] += dt*0.16;
+        if (f.life[i] > 1) f.life[i] -= 1;
+        const L = f.life[i];
+        arr[i*3]   = Math.sin(L*5.5 + i)*2.4*L;
+        arr[i*3+1] = 2.0 + L*13;
+        arr[i*3+2] = Math.cos(L*4.5 + i*1.3)*2.0*L;
+      }
+      f.sg.attributes.position.needsUpdate = true;
+      f.smoke.material.opacity = thermOn ? 0.16 : 0.4;
+    });
 
     // HUD
     if (elAlt) elAlt.textContent = 'ALT ' + (dronePos.y - gy).toFixed(1) + ' m';
@@ -742,7 +884,7 @@ function buildFold(v){
   oLed.position.set(0.085, TY + 1.5, 0.06); s.add(oLed);
 
   /* ---------------- cloth ---------------- */
-  const N = 15, W = 0.95, D = 1.15;
+  const N = 17, W = 0.95, D = 1.15;
   const XL = -W/2, XR = W/2, ZN = -D/2 + 0.12, ZF = ZN + D, ZM = (ZN + ZF)/2;
   const MID = (N-1) >> 1;                                   // the crease row
   const BX0 = -1.42, BX1 = 1.42, BZ0 = -0.84, BZ1 = 0.84;   // bench footprint
@@ -759,9 +901,9 @@ function buildFold(v){
   for (let j=0;j<N;j++) for (let i=0;i<N;i++){
     if (i<N-1) link(idx(i,j), idx(i+1,j));
     if (j<N-1) link(idx(i,j), idx(i,j+1));
-    if (i<N-1 && j<N-1){ link(idx(i,j), idx(i+1,j+1), 0.6); link(idx(i+1,j), idx(i,j+1), 0.6); }
-    if (i<N-2) link(idx(i,j), idx(i+2,j), 0.07);
-    if (j<N-2) link(idx(i,j), idx(i,j+2), 0.07);
+    if (i<N-1 && j<N-1){ link(idx(i,j), idx(i+1,j+1), 0.32); link(idx(i+1,j), idx(i,j+1), 0.32); }
+    if (i<N-2) link(idx(i,j), idx(i+2,j), 0.022);
+    if (j<N-2) link(idx(i,j), idx(i,j+2), 0.022);
   }
   const cGeo = new THREE.BufferGeometry();
   cGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N*N*3),3));
@@ -777,14 +919,14 @@ function buildFold(v){
   cloth.castShadow = true; cloth.receiveShadow = true; s.add(cloth);
 
   function simulate(dt){
-    const g = -6.4, dmp = 0.985, h2 = dt*dt;
+    const g = -8.6, dmp = 0.992, h2 = dt*dt;
     for (const p of P){
       if (p.pin){ p.x = p.pin.x; p.y = p.pin.y; p.z = p.pin.z; p.px = p.x; p.py = p.y; p.pz = p.z; continue; }
       const vx=(p.x-p.px)*dmp, vy=(p.y-p.py)*dmp, vz=(p.z-p.pz)*dmp;
       p.px=p.x; p.py=p.y; p.pz=p.z;
       p.x+=vx; p.y+=vy+g*h2; p.z+=vz;
     }
-    for (let it=0; it<4; it++){
+    for (let it=0; it<7; it++){
       for (const L of links){
         const a=P[L.a], b=P[L.b];
         let dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z;
@@ -798,9 +940,9 @@ function buildFold(v){
         if (p.pin) continue;
         if (p.y < TY + 0.004) p.y = TY + 0.004;
         if (p.y < TY + 0.045){                 // resting on the bench, or on a layer below it
-          p.px = p.x - (p.x - p.px)*0.30;
-          p.pz = p.z - (p.z - p.pz)*0.30;
-          p.py = p.y - (p.y - p.py)*0.50;
+          p.px = p.x - (p.x - p.px)*0.42;
+          p.pz = p.z - (p.z - p.pz)*0.42;
+          p.py = p.y - (p.y - p.py)*0.55;
         }
         p.x = clamp(p.x, BX0, BX1);
         p.z = clamp(p.z, BZ0, BZ1);
@@ -845,9 +987,9 @@ function buildFold(v){
   FOLDS.forEach(f=>{
     STEPS.push({d:1.5, k:'approach', f, label:'approach · locate corners'});
     STEPS.push({d:0.7, k:'close',    f, label:'close grippers'});
-    STEPS.push({d:2.8, k:'fold',     f, label:f.label});
+    STEPS.push({d:3.3, k:'fold',     f, label:f.label});
     STEPS.push({d:0.6, k:'open',     f, label:'release'});
-    STEPS.push({d:1.0, k:'retreat',  f, label:'retreat · let it settle'});
+    STEPS.push({d:1.5, k:'retreat',  f, label:'retreat · let it settle'});
   });
   STEPS.push({d:2.6, k:'done', f:null, label:'folded in half twice'});
   const TOTAL = STEPS.reduce((a,b)=> a+b.d, 0);
@@ -1027,18 +1169,9 @@ function buildScara(v){
   ];
   const crates = CLASSES.map(c=>{
     const g = new THREE.Group(); g.position.set(c.x, 0, c.z); s.add(g);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.5,1.3), M.plastic(0x272d3a,0.7));
-    box.position.y = 0.6; box.castShadow = true; box.receiveShadow = true; g.add(box);
-    const inner = new THREE.Mesh(new THREE.BoxGeometry(1.34,0.42,1.14), M.matte(0x11141b));
-    inner.position.y = 0.68; g.add(inner);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(1.56,0.07,1.36), M.paint(c.col,0.4));
-    rim.position.y = 0.86; g.add(rim);
-    for (let i=0;i<4;i++){
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.35,0.1), M.metal(0x5c6477,0.4));
-      leg.position.set((i%2?1:-1)*0.6, 0.18, (i<2?1:-1)*0.5); g.add(leg);
-    }
+    g.add(woodenCrate(c.col, 1.42, 0.68, 1.22));
     const lab = labelSprite(c.name, '#' + c.col.toString(16).padStart(6,'0'), 0.32);
-    lab.position.set(0, 1.5, 0); g.add(lab);
+    lab.position.set(0, 1.25, 0); g.add(lab);
     return {...c, group:g, n:0, held:[]};
   });
 
@@ -1051,16 +1184,35 @@ function buildScara(v){
     const cls = CLASSES[(Math.random()*3)|0];
     const m = pepperMesh(cls.col);
     m.visible = false; s.add(m);
-    items.push({mesh:m, cls, x:-99, z:0, y:BY+0.3, state:'idle', seen:false, label:null, yaw:rnd(0,6)});
+    items.push({mesh:m, cls, x:-99, z:0, y:BY+0.3, vy:0, state:'idle', seen:false, label:null, yaw:rnd(-0.3,0.3)});
   }
-  // pre-load the belt: it used to take ~15 s for the first pepper to walk into shot
-  [-6.4, -4.4, -2.3, -0.3].forEach((x0, i)=>{
-    const o = items[i], cls = CLASSES[i % CLASSES.length];
-    o.cls = cls;
-    o.mesh.children[0].material = PEPPER_MAT[cls.name];
-    o.x = x0; o.z = rnd(-0.3,0.3); o.y = BY + 0.3;
-    o.state = 'belt'; o.seen = x0 > -3.6; o.mesh.visible = true;
+  /* infeed tray at the head of the line, same idea as the pomegranate line */
+  const TRAY_X = -8.1, LIP_X = -6.3;
+  const trayG = new THREE.Group(); trayG.position.set(TRAY_X, 0, 0); s.add(trayG);
+  const TILT = -0.15, trayM = M.metal(0x8b93a5,0.35);
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(2.5,0.08,1.5), trayM);
+  bed.position.set(0, BY+0.6, 0); bed.rotation.z = TILT;
+  bed.castShadow = true; bed.receiveShadow = true; trayG.add(bed);
+  [-1,1].forEach(sg=>{
+    const w = new THREE.Mesh(new THREE.BoxGeometry(2.5,0.32,0.06), trayM);
+    w.position.set(0, BY+0.76, sg*0.75); w.rotation.z = TILT; trayG.add(w);
   });
+  const backW = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.5,1.5), trayM);
+  backW.position.set(-1.22, BY+0.9, 0); trayG.add(backW);
+  [[-0.85,0.62],[-0.85,-0.62],[0.85,0.62],[0.85,-0.62]].forEach(([lx,lz])=>{
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, BY+0.52, 0.09), M.metal(0x4b5365,0.5));
+    leg.position.set(lx, (BY+0.52)/2, lz); leg.castShadow = true; trayG.add(leg);
+  });
+  for (let i=0;i<8;i++){
+    const col = i % 4, row = (i/4)|0;
+    const cls = CLASSES[i % CLASSES.length];
+    const px = -0.85 + col*0.52;
+    const pep = pepperMesh(cls.col);
+    pep.position.set(px, BY + 0.6 - Math.sin(-TILT)*px + 0.22, -0.35 + row*0.6);
+    pep.rotation.set(Math.PI/2, rnd(-0.4,0.4), rnd(-0.2,0.2));
+    pep.scale.setScalar(0.95);
+    trayG.add(pep);
+  }
   let spawnT = 0, rate = 0.85, nextIn = 1.2;
   const elCounts = $('sc-counts'), elState = $('sc-state');
   const rateEl = $('sc-rate');
@@ -1095,14 +1247,24 @@ function buildScara(v){
         const cls = CLASSES[(Math.random()*3)|0];
         free.cls = cls;
         free.mesh.children[0].material = PEPPER_MAT[cls.name];
-        free.x = -LEN/2 - 0.5; free.z = rnd(-0.35,0.35); free.y = BY + 0.3;
-        free.state = 'belt'; free.seen = false; free.mesh.visible = true;
+        free.x = LIP_X; free.z = rnd(-0.2,0.2); free.y = BY + 0.72;
+        free.vy = 0; free.yaw = rnd(-0.3,0.3);
+        free.state = 'drop'; free.seen = false; free.mesh.visible = true;
       }
     }
 
     /* belt travel + inspection */
     let flash = 0;
     for (const o of items){
+      if (o.state === 'drop'){                   // rolling off the tray onto the belt
+        o.vy -= 9.0*dt;
+        o.y += o.vy*dt;
+        o.x += rate*1.5*dt;
+        if (o.y <= BY + 0.3){ o.y = BY + 0.3; o.vy = 0; o.state = 'belt'; }
+        o.mesh.position.set(o.x, o.y, o.z);
+        o.mesh.rotation.set(Math.PI/2, o.yaw, 0);
+        continue;
+      }
       if (o.state === 'belt'){
         o.x += rate*dt;
         if (!o.seen && o.x > -3.6){
@@ -1121,9 +1283,8 @@ function buildScara(v){
       }
       if (o.state !== 'carried' && o.state !== 'crated'){
         o.mesh.position.set(o.x, o.y, o.z);
-        o.mesh.rotation.y = o.yaw;
+        o.mesh.rotation.set(Math.PI/2, o.yaw, 0);   // lying along the belt, barely skewed
       }
-      if (o.state !== 'crated') o.mesh.rotation.z = Math.PI/2;
     }
     scan.material.opacity = damp(scan.material.opacity, flash ? 0.5 : 0.04, 8, dt);
     led.material.emissiveIntensity = flash ? 4 : 1.6;
@@ -1159,7 +1320,7 @@ function buildScara(v){
         o.state = 'crated';
         c.n++;
         const slot = c.held.length;
-        o.mesh.position.set(c.group.position.x + (slot%3-1)*0.38, 0.78 + ((slot/3)|0)*0.16, c.group.position.z + (((slot/3)|0)%2-0.5)*0.4);
+        o.mesh.position.set(c.group.position.x + (slot%3-1)*0.36, 0.26 + ((slot/3)|0)*0.17, c.group.position.z + (((slot/3)|0)%2-0.5)*0.38);
         o.mesh.rotation.set(Math.PI/2, rnd(0,6), rnd(-0.3,0.3));
         c.held.push(o);
         if (c.held.length > 3){ const old = c.held.shift(); old.state='idle'; old.mesh.visible=false; }
@@ -1315,14 +1476,9 @@ function buildPomo(v){
     });
     // bin
     const bin = new THREE.Group(); bin.position.set(0,0,2.5); grp.add(bin);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.62,1.0), M.plastic(0x272d3a,0.7));
-    box.position.y = 0.45; box.castShadow = true; box.receiveShadow = true; bin.add(box);
-    const inner = new THREE.Mesh(new THREE.BoxGeometry(0.96,0.5,0.86), M.matte(0x0f1218));
-    inner.position.y = 0.55; bin.add(inner);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(1.16,0.06,1.06), M.paint(g.col,0.4));
-    rim.position.y = 0.78; bin.add(rim);
+    bin.add(woodenCrate(g.col, 1.15, 0.72, 1.05));
     const lab = labelSprite('CLASS ' + g.name, '#' + g.col.toString(16).padStart(6,'0'), 0.34);
-    lab.position.set(0, 1.25, 0); bin.add(lab);
+    lab.position.set(0, 1.2, 0); bin.add(lab);
     return {...g, grp, rod, pad, fire:0, n:0, held:[]};
   });
 
@@ -1396,7 +1552,7 @@ function buildPomo(v){
           const st = stations.find(x=> x.name === f.grade.name);
           f.state = 'binned';
           const slot = st.held.length;
-          f.mesh.position.set(st.x + ((slot%3)-1)*0.3, 0.62 + (((slot/3)|0))*0.2, 2.5 + ((((slot/3)|0)%2)-0.5)*0.34);
+          f.mesh.position.set(st.x + ((slot%3)-1)*0.29, 0.34 + (((slot/3)|0))*0.2, 2.5 + ((((slot/3)|0)%2)-0.5)*0.32);
           f.mesh.rotation.set(rnd(0,6),rnd(0,6),rnd(0,6));
           st.held.push(f);
           if (st.held.length > 4){ const o = st.held.shift(); o.state='idle'; o.mesh.visible=false; }

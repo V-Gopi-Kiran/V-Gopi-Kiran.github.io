@@ -319,17 +319,19 @@ function initChrome(){
   initSectionSnap();
 }
 
-/* One wheel gesture = one section.
-   CSS scroll-snap alone only advances when the gesture is big enough, so a
-   single mouse-wheel click (~100px) just springs back and the page feels
-   stuck. This drives the jump directly; CSS snap still guarantees where it
-   finally rests. Long text blocks and any scrollable panel keep normal
-   scrolling, and at either end we hand control back to the browser. */
+/* One wheel gesture = one section, however hard you flick.
+   The previous version only locked for 600ms, so a long trackpad flick kept
+   firing wheel events after the lock expired and skipped several sections.
+   Now the lock is re-armed by every event in the gesture, so only the FIRST
+   event of a new gesture moves the page, and the glide is a hand-rolled
+   eased animation rather than the browser's abrupt smooth-scroll. */
 function initSectionSnap(){
   const sections = [...document.querySelectorAll('#hero, .chapter')];
   if (!sections.length) return;
+  const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lockUntil = 0;
+  const GLIDE = 950;            // ms, deliberately unhurried
+  let lastWheel = 0, gliding = false, raf = 0;
 
   const currentIndex = ()=>{
     const mid = innerHeight / 2;
@@ -342,23 +344,46 @@ function initSectionSnap(){
     return best;
   };
 
+  function glideTo(el){
+    const r = el.getBoundingClientRect();
+    const target = Math.round(scrollY + r.top + r.height/2 - innerHeight/2);
+    const from = scrollY, dist = target - from;
+    if (!dist) return;
+    if (reduce){ scrollTo(0, target); return; }
+    gliding = true;
+    root.style.scrollSnapType = 'none';     // don't let CSS snap fight the glide
+    const t0 = performance.now();
+    cancelAnimationFrame(raf);
+    const step = (now)=>{
+      const p = Math.min(1, (now - t0) / GLIDE);
+      const e = p < 0.5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3)/2;   // easeInOutCubic
+      scrollTo(0, from + dist*e);
+      if (p < 1) raf = requestAnimationFrame(step);
+      else { root.style.scrollSnapType = ''; gliding = false; }
+    };
+    raf = requestAnimationFrame(step);
+  }
+
   addEventListener('wheel', e=>{
     if (innerWidth <= 980) return;            // stacked layout scrolls normally
     if (e.ctrlKey) return;                    // pinch-zoom
     if (e.target.closest){
-      if (e.target.closest('#more, footer')) return;
+      if (e.target.closest('#pubs, #more, footer')) return;
       const panel = e.target.closest('.copy');
       if (panel && panel.scrollHeight > panel.clientHeight + 2) return;
     }
     const dir = Math.sign(e.deltaY);
     if (!dir) return;
+
     const now = performance.now();
-    if (now < lockUntil){ e.preventDefault(); return; }
+    const sameGesture = now - lastWheel < 160;   // momentum from the same flick
+    lastWheel = now;
+    if (gliding || sameGesture){ e.preventDefault(); return; }
+
     const next = currentIndex() + dir;
-    if (next < 0 || next >= sections.length) return;   // let the page scroll past the ends
+    if (next < 0 || next >= sections.length) return;   // hand back at the ends
     e.preventDefault();
-    lockUntil = now + 600;
-    sections[next].scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'center'});
+    glideTo(sections[next]);
   }, {passive:false});
 }
 
