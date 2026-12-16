@@ -145,6 +145,56 @@ function grapeBunchGeometry(){
   return geo;
 }
 
+/* a clear day: graded blue with small white cloud clusters, and no sun disc */
+function daySky(){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const sky = g.createLinearGradient(0,0,0,512);
+  sky.addColorStop(0.00, '#1f6fd0');
+  sky.addColorStop(0.34, '#4e9ae4');
+  sky.addColorStop(0.62, '#8cc3ef');
+  sky.addColorStop(0.84, '#c5e2f6');
+  sky.addColorStop(1.00, '#e2eef7');
+  g.fillStyle = sky; g.fillRect(0,0,1024,512);
+  // small cumulus: a few overlapping soft blobs per cloud, thinning toward the horizon
+  for (let i=0;i<26;i++){
+    const cx = Math.random()*1024, cy = 40 + Math.random()*250;
+    const scale = 0.5 + Math.random()*0.9;
+    const alpha = 0.5 - (cy/512)*0.3;
+    for (let k=0;k<7;k++){
+      const bx = cx + (Math.random()-0.5)*110*scale;
+      const by = cy + (Math.random()-0.5)*26*scale;
+      const r  = (16 + Math.random()*26)*scale;
+      const gr = g.createRadialGradient(bx, by, 0, bx, by, r);
+      gr.addColorStop(0, 'rgba(255,255,255,' + alpha.toFixed(2) + ')');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
+/* patchy dry earth, so the orchard floor is not a flat colour */
+function soilTexture(){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#4b3b2b'; g.fillRect(0,0,256,256);
+  for (let i=0;i<1400;i++){
+    const r = 2 + Math.random()*13;
+    const tone = 0.5 + Math.random()*0.5;
+    g.fillStyle = 'rgba(' + ((60+Math.random()*44)*tone|0) + ',' +
+                            ((46+Math.random()*34)*tone|0) + ',' +
+                            ((32+Math.random()*26)*tone|0) + ',0.55)';
+    g.beginPath(); g.arc(Math.random()*256, Math.random()*256, r, 0, 7); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14,14);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
 /* dusk sky: no sun, just graded colour and soft cloud banding */
 function skyTexture(){
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
@@ -250,6 +300,28 @@ function buildVineyard(v){
       world.add(vine); vines.push(vine);
     }
   });
+  // tyre tracks pressed into the soil, scrolling with the ground
+  const trackTex = (()=>{
+    const c = document.createElement('canvas'); c.width = 32; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#000000'; g.globalAlpha = 0.0; g.fillRect(0,0,32,128);
+    g.globalAlpha = 1;
+    for (let i=0;i<16;i++){
+      g.fillStyle = 'rgba(40,24,14,' + (0.5 + Math.random()*0.25).toFixed(2) + ')';
+      g.fillRect(3, i*8 + 1, 26, 5);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 26);
+    return t;
+  })();
+  const tracks = [];
+  [-1.12, 1.12].forEach(tx=>{
+    const tr = new THREE.Mesh(new THREE.PlaneGeometry(0.46, SPAN),
+      new THREE.MeshBasicMaterial({map:trackTex, transparent:true, opacity:0.5, depthWrite:false}));
+    tr.rotation.x = -Math.PI/2; tr.position.set(tx, 0.015, 0);
+    world.add(tr); tracks.push(tr);
+  });
+
   // loose stones so the ground reads as moving too
   const stoneG = new THREE.DodecahedronGeometry(0.1, 0);
   const stoneM = M.matte(0x6b5742);
@@ -303,7 +375,7 @@ function buildVineyard(v){
   lampGlow.position.set(0, 0.8, -2.2); ugv.add(lampGlow);
 
   const wheels = [], trailerWheels = [];
-  const tyreM = M.rubber(0x191c23);
+  const tyreM = M.rubber(0x191c23), tyreRibM = M.rubber(0x24282f);
 
   /* ---- towed sprayer trailer ---- */
   // hitch is at ugv z=-0.7 + 1.6 = world 0.9; trailer frame starts at world 2.05,
@@ -329,8 +401,19 @@ function buildVineyard(v){
   const pump = new THREE.Mesh(new THREE.BoxGeometry(0.42,0.34,0.4), darkM);
   pump.position.set(0,0.95,-0.75); pump.castShadow = true; trailer.add(pump);
   [-1,1].forEach(sg=>{
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.26,16), tyreM);
-    w.rotation.z = Math.PI/2; w.position.set(sg*0.88, 0.4, 0.25); w.castShadow = true; trailer.add(w);
+    const w = new THREE.Group();
+    const carc = new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.26,16), tyreM);
+    carc.rotation.z = Math.PI/2; carc.castShadow = true; w.add(carc);
+    for (let i=0;i<18;i++){                     // shallow ribs, just enough to show it turning
+      const a = (i/18)*Math.PI*2;
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.265, 0.022, 0.085), tyreRibM);
+      rib.position.set(0, Math.cos(a)*0.4, Math.sin(a)*0.4);
+      rib.rotation.x = -a;
+      w.add(rib);
+    }
+    const hubT = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.28,12), M.metal(0xb6bdcb,0.3));
+    hubT.rotation.z = Math.PI/2; w.add(hubT);
+    w.position.set(sg*0.88, 0.4, 0.25); trailer.add(w);
     trailerWheels.push(w);
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.28,10), M.metal(0xc3cada,0.3));
     hub.rotation.z = Math.PI/2; hub.position.set(sg*0.88, 0.4, 0.25); trailer.add(hub);
@@ -389,10 +472,6 @@ function buildVineyard(v){
       seg.castShadow = true;
       arch.add(seg);
     }
-    const liner = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.52, 1.3),
-                                 M.paint(0x24282f, 0.5));          // inner wall of the arch
-    liner.position.set(x > 0 ? 0.88 : -0.88, 0.76, z);
-    ugv.add(liner);
     ugv.add(arch);
   });
 
@@ -436,6 +515,7 @@ function buildVineyard(v){
       vine.position.z += d;
       if (vine.position.z > SPAN/2){ vine.position.z -= SPAN; vine.userData.done = false; }
     }
+    trackTex.offset.y += d*26/SPAN;
     for (let i=0;i<90;i++){
       const p = sPos[i];
       p.z += d; if (p.z > SPAN/2) { p.z -= SPAN; p.x = rnd(-14,14); }
@@ -645,6 +725,54 @@ function buildDrone(v){
     rig.fill.intensity = on ? 0.05 : 0.4;
     cone.material.color.set(on ? 0xffd27a : 0xff85a8);
     footprint.material.color.set(on ? 0xffd27a : 0xff85a8);
+  }
+
+  /* the camp they walked away from, which is why anyone is out here */
+  {
+    const camp = new THREE.Group();
+    const cx = -4.6, cz = 6.2;
+    camp.position.set(cx, heightAt(cx, cz), cz); camp.rotation.y = 0.5; s.add(camp);
+    const ridge = 1.05, half = 0.95, len = 1.5;
+    const slope = Math.hypot(half, ridge), lean = Math.atan2(ridge, half);
+    const flyA = M.matte(0xe2582c), flyB = M.matte(0xc8431f);
+    [[1, lean, flyA], [-1, Math.PI - lean, flyB]].forEach(([sg, rot, mat])=>{
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(len*2, 0.025, slope), mat);
+      panel.position.set(0, ridge/2, sg*half/2);
+      panel.rotation.x = rot;
+      panel.castShadow = true; camp.add(panel);
+    });
+    // the triangular ends, as plain three-vertex geometry
+    const triG = new THREE.BufferGeometry();
+    triG.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+      0, 0, -half,  0, 0, half,  0, ridge, 0 ]), 3));
+    triG.computeVertexNormals();
+    const triM = new THREE.MeshStandardMaterial({color:0x8e3a1c, roughness:0.9,
+                                                 side:THREE.DoubleSide});
+    [-1,1].forEach(sg=>{
+      const end = new THREE.Mesh(triG, triM);
+      end.position.x = sg*len; end.castShadow = true; camp.add(end);
+    });
+    const ridgePole = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,ridge+0.1,6),
+                                     M.metal(0xb9c0cc,0.3));
+    ridgePole.position.y = (ridge+0.1)/2; camp.add(ridgePole);
+    const guyM = M.matte(0xd9d2c4), UPV = new THREE.Vector3(0,1,0);
+    for (let i=0;i<4;i++){                                  // guy lines pegged out
+      const ga = Math.PI/4 + i*Math.PI/2;
+      const top = new THREE.Vector3(Math.cos(ga)*len*0.8, ridge, 0);
+      const peg = new THREE.Vector3(Math.cos(ga)*(len*0.8 + 0.7), 0, Math.sin(ga)*1.55);
+      const dir = new THREE.Vector3().subVectors(peg, top);
+      const guy = new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,dir.length(),4), guyM);
+      guy.position.copy(top).addScaledVector(dir, 0.5);
+      guy.quaternion.setFromUnitVectors(UPV, dir.clone().normalize());
+      camp.add(guy);
+    }
+    // a pack left outside, and a cold campfire ring
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.52,0.3), M.matte(0x37506b));
+    pack.position.set(1.05, 0.26, 1.25); pack.rotation.y = 0.5; pack.castShadow = true; camp.add(pack);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.09, 6, 14), M.matte(0x5c564e));
+    ring.rotation.x = -Math.PI/2; ring.position.set(-1.6, 0.07, 1.6); camp.add(ring);
+    const ash = new THREE.Mesh(new THREE.CircleGeometry(0.46, 12), M.matte(0x2b2622));
+    ash.rotation.x = -Math.PI/2; ash.position.set(-1.6, 0.05, 1.6); camp.add(ash);
   }
 
   /* two burning sites in the distance, so the sweep reads as a real callout */
@@ -935,15 +1063,21 @@ function buildFold(v){
   cGeo.setIndex(tri);
   const cloth = new THREE.Mesh(cGeo, new THREE.MeshStandardMaterial({
     color:0xd41e12, roughness:0.68, metalness:0.0, side:THREE.DoubleSide,
-    envMap:ENVMAP, envMapIntensity:0.18}));
+    envMap:ENVMAP, envMapIntensity:0.18,
+    polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}));
   cloth.castShadow = true; cloth.receiveShadow = true; s.add(cloth);
 
-  /* Cloth has thickness. Bin the particles by where they sit on the bench and
-     push anything sharing a bin up off whatever is under it, so a folded layer
-     rests ON the layer below instead of inside it. */
-  const CELL = 0.075, THICK = 0.017;
+  /* Cloth has thickness, so a folded layer should rest ON the one below rather
+     than inside it — coincident faces are what made the overlap flicker.
+     Work out how many layers are under each particle and give it a floor of
+     its own. Heights are clustered first, so neighbours on the SAME layer come
+     out with the same answer and the sheet is never pushed into corrugations.
+     This only chooses a floor; it never moves a particle directly. */
+  const CELL = 0.085, THICK = 0.016, SAME = 0.013;
   const bins = new Map();
-  function stackLayers(){
+  let layerT = 0;
+  function assignLayers(){
+    for (const p of P) p.lay = 0;
     bins.clear();
     for (const p of P){
       const key = Math.floor(p.x/CELL) + ',' + Math.floor(p.z/CELL);
@@ -954,9 +1088,10 @@ function buildFold(v){
     for (const a of bins.values()){
       if (a.length < 2) continue;
       a.sort((u,w)=> u.y - w.y);
+      let rank = 0;
       for (let i=1;i<a.length;i++){
-        const need = a[i-1].y + THICK;
-        if (a[i].y < need && !a[i].pin){ a[i].y = need; a[i].py = need; }
+        if (a[i].y - a[i-1].y > SAME) rank++;   // a genuine step up to a new layer
+        a[i].lay = rank;
       }
     }
   }
@@ -981,8 +1116,9 @@ function buildFold(v){
       }
       for (const p of P){
         if (p.pin) continue;
-        if (p.y < TY + 0.004) p.y = TY + 0.004;
-        if (p.y < TY + 0.045){                 // resting on the bench, or on a layer below it
+        const fl = TY + 0.004 + (p.lay||0)*THICK;
+        if (p.y < fl) p.y = fl;
+        if (p.y < fl + 0.041){                 // resting on the bench, or on a layer below it
           p.px = p.x - (p.x - p.px)*0.42;
           p.pz = p.z - (p.z - p.pz)*0.42;
           p.py = p.y - (p.y - p.py)*0.55;
@@ -991,7 +1127,8 @@ function buildFold(v){
         p.z = clamp(p.z, BZ0, BZ1);
       }
     }
-    stackLayers();
+    layerT += dt;
+    if (layerT > 0.2){ layerT = 0; assignLayers(); }
     const arr = cGeo.attributes.position.array;
     for (let i=0;i<P.length;i++){ arr[i*3]=P[i].x; arr[i*3+1]=P[i].y; arr[i*3+2]=P[i].z; }
     cGeo.attributes.position.needsUpdate = true;
@@ -1413,12 +1550,12 @@ function pomegranate(){
 
 function buildPomo(v){
   const s = v.scene;
-  s.background = vGradient([[0,'#0e131c'],[0.5,'#192231'],[1,'#2b3545']]);
-  studio(s, {keyPos:[-6,10,7], keyColor:0xffffff, keyI:1.85, sky:0xc3d6f5, ground:0x1d212b,
-             hemi:0.45, fillColor:0x9db4de, fillI:0.42, shadowSize:11, shadowFar:40});
+  s.background = daySky();
+  studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:2.5, sky:0x9fcdff, ground:0x6d5a42,
+             hemi:0.85, fillColor:0xcfe4ff, fillI:0.5, shadowSize:16, shadowFar:60});
   v.target.set(0,1.1,0.9); v.dist = 22; v.az = 0.40; v.elev = 0.42; v.swing = 0.16;
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x241f1a));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x4b3b2b));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
 
   const BY = 1.0, LEN = 13, WIDE = 1.2;
@@ -1428,7 +1565,8 @@ function buildPomo(v){
   const BELT_X1 = 4.9;
 
   /* ---- the orchard this line sits in ---- */
-  const soil = new THREE.Mesh(new THREE.PlaneGeometry(200,200), M.matte(0x2b2721));
+  const soil = new THREE.Mesh(new THREE.PlaneGeometry(200,200),
+    new THREE.MeshStandardMaterial({map:soilTexture(), roughness:0.96, metalness:0}));
   soil.rotation.x = -Math.PI/2; soil.position.set(0, 0.012, -30);
   soil.receiveShadow = true; s.add(soil);
   const barkM  = M.matte(0x4a3828);
@@ -1454,8 +1592,31 @@ function buildPomo(v){
     }
     return tr;
   }
-  for (let r=0;r<3;r++) for (let i=0;i<8;i++)
-    pomTree(-19 + i*5.3 + rnd(-1,1), -8.5 - r*4.8 + rnd(-1.2,1.2), r === 0);
+  for (let r=0;r<4;r++) for (let i=0;i<9;i++)
+    pomTree(-23 + i*5.4 + rnd(-1,1), -8.5 - r*4.8 + rnd(-1.2,1.2), r === 0);
+  // a near-side row, kept out wide so it frames the shot instead of blocking it
+  [[-17.5, 7.5], [-14.5, 12.5], [-21, 13], [15.5, 7], [19, 12], [13, 13.5]]
+    .forEach(([tx,tz])=> pomTree(tx + rnd(-1,1), tz + rnd(-1,1), false));
+
+  // grass tufts, taller weeds and dirt clods, thinned out where the line stands
+  const clearOf = (x,z)=> !(Math.abs(z) < 3.6 && x > -11.5 && x < 10.5);
+  function scatter(geo, mat, count, sy){
+    const im = new THREE.InstancedMesh(geo, mat, count);
+    const d = new THREE.Object3D();
+    let k = 0;
+    for (let i=0; i<count*5 && k<count; i++){
+      const x = rnd(-30,28), z = rnd(-28,15);
+      if (!clearOf(x,z)) continue;
+      d.position.set(x, sy, z);
+      d.rotation.set(rnd(-0.12,0.12), rnd(0,6), rnd(-0.12,0.12));
+      d.scale.set(rnd(0.7,1.5), rnd(0.6,1.8), rnd(0.7,1.5));
+      d.updateMatrix(); im.setMatrixAt(k++, d.matrix);
+    }
+    im.count = k; s.add(im); return im;
+  }
+  scatter(new THREE.ConeGeometry(0.11, 0.34, 4), M.matte(0x557a39), 300, 0.16);
+  scatter(new THREE.ConeGeometry(0.05, 0.62, 3), M.matte(0x6d8c45), 120, 0.3);
+  scatter(new THREE.DodecahedronGeometry(0.11,0), M.matte(0x6a5a46), 90, 0.07);
 
   /* ---- infeed tray: a full crate of fruit tipping onto the belt ---- */
   const TRAY_X = -8.6, LIP_X = -7.3;
@@ -1552,17 +1713,17 @@ function buildPomo(v){
     });
     // bin
     const bin = new THREE.Group(); bin.position.set(0,0,2.5); grp.add(bin);
-    bin.add(woodenCrate(g.col, 1.15, 0.72, 1.05));
+    bin.add(woodenCrate(g.col, 1.45, 0.74, 1.2));
     const lab = labelSprite(g.name.toUpperCase(), '#' + g.col.toString(16).padStart(6,'0'), 0.3);
     lab.position.set(0, 1.2, 0); bin.add(lab);
-    return {...g, grp, rod, pad, fire:0, n:0, held:[], cx:g.x, cz:2.5, hw:0.44, hd:0.40, cy:0.1};
+    return {...g, grp, rod, pad, fire:0, n:0, held:[], cx:g.x, cz:2.5, hw:0.58, hd:0.46, cy:0.1};
   });
 
   /* ---- size grader: two diverging poles. Fruit rides the gap until it is
          wider than the fruit, so the small ones drop first and the big ones
          carry on to the far end. ---- */
   const SX = 4.8, EX = 9.0, SY = BY + 0.19, EY = BY + 0.02;
-  const G0 = 0.4085, G1 = 0.6486;
+  const G0 = 0.3064, G1 = 0.5065;
   const gapAt  = x => G0 + (G1-G0)*clamp((x-SX)/(EX-SX), 0, 1);
   const railY  = x => SY + (EY-SY)*clamp((x-SX)/(EX-SX), 0, 1);
   const poleM  = M.metal(0xc2cad8, 0.22);
@@ -1592,10 +1753,10 @@ function buildPomo(v){
   ];
   const sizers = SIZES.map(g=>{
     const grp = new THREE.Group(); grp.position.set(g.x, 0, 0); s.add(grp);
-    grp.add(woodenCrate(g.col, 1.1, 0.72, 1.1));
+    grp.add(woodenCrate(g.col, 1.16, 0.74, 1.18));
     const lab = labelSprite(g.name, '#' + g.col.toString(16).padStart(6,'0'), 0.32);
     lab.position.set(0, 1.2, 0); grp.add(lab);
-    return {...g, grp, n:0, held:[], cx:g.x, cz:0, hw:0.4, hd:0.4, cy:0.1};
+    return {...g, grp, n:0, held:[], cx:g.x, cz:0, hw:0.44, hd:0.45, cy:0.1};
   });
 
   /* ---- someone working the near tree into the infeed tray ---- */
@@ -1632,48 +1793,65 @@ function buildPomo(v){
   for (let i=0;i<POOL;i++){
     const m = pomegranate(); m.visible = false; s.add(m);
     fruit.push({mesh:m, x:0, y:BY+0.36, z:0, vx:0, vz:0, vz2:0, vy:0, r:0.27, grade:null,
-                inspected:false, host:null, shrink:0, state:'idle', label:null, spin:rnd(0,6)});
+                inspected:false, host:null, shrink:0, still:0, asleep:false,
+                state:'idle', label:null, spin:rnd(0,6)});
   }
   /* Fruit in a crate is not posed on a grid — it falls in, bounces off the
      boards and pushes the fruit already there out of the way, so the pile
      looks like a pile. Six to a crate, then the oldest is taken away. */
   function settleCrate(st, dt){
     const H = st.held;
+    if (!H.length) return;
+    let awake = false;
     for (const f of H){
+      if (f.asleep) continue;
+      awake = true;
       f.vy -= 11*dt;
       f.y += f.vy*dt; f.x += f.vx*dt; f.z += f.vz2*dt;
-      f.vx *= 0.88; f.vz2 *= 0.88;
-      const floor = st.cy + f.r;
-      if (f.y < floor){
-        f.y = floor;
-        f.vy = Math.abs(f.vy) < 0.4 ? 0 : -f.vy*0.2;
-        f.vx *= 0.7; f.vz2 *= 0.7;
-      }
-      const hw = Math.max(0.02, st.hw - f.r), hd = Math.max(0.02, st.hd - f.r);
-      if (f.x < st.cx-hw){ f.x = st.cx-hw; f.vx =  Math.abs(f.vx)*0.3; }
-      if (f.x > st.cx+hw){ f.x = st.cx+hw; f.vx = -Math.abs(f.vx)*0.3; }
-      if (f.z < st.cz-hd){ f.z = st.cz-hd; f.vz2 =  Math.abs(f.vz2)*0.3; }
-      if (f.z > st.cz+hd){ f.z = st.cz+hd; f.vz2 = -Math.abs(f.vz2)*0.3; }
+      f.vx *= 0.85; f.vz2 *= 0.85;
     }
-    for (let i=0;i<H.length;i++) for (let j=i+1;j<H.length;j++){
-      const a = H[i], b = H[j];
-      let dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z;
-      const d = Math.hypot(dx,dy,dz) || 1e-4, need = a.r + b.r;
-      if (d < need){
-        const k = ((need-d)/d)*0.5;
-        dx*=k; dy*=k; dz*=k;
-        a.x-=dx; a.y-=dy; a.z-=dz;
-        b.x+=dx; b.y+=dy; b.z+=dz;
-        if (a.y < st.cy+a.r) a.y = st.cy+a.r;
-        if (b.y < st.cy+b.r) b.y = st.cy+b.r;
+    if (!awake) return;
+    // push apart, then let the crate have the last word — doing it the other
+    // way round is what used to launch a full crate into the air
+    for (let it=0; it<3; it++){
+      for (let i=0;i<H.length;i++) for (let j=i+1;j<H.length;j++){
+        const a = H[i], b = H[j];
+        let dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z;
+        let d = Math.hypot(dx,dy,dz);
+        if (d < 1e-3){ dx = 0.004; dy = 0.01; dz = 0.004; d = Math.hypot(dx,dy,dz); }
+        const need = a.r + b.r;
+        if (d < need){
+          const k = ((need-d)/d)*0.3;
+          a.x-=dx*k; a.y-=dy*k; a.z-=dz*k;
+          b.x+=dx*k; b.y+=dy*k; b.z+=dz*k;
+        }
+      }
+      for (const f of H){
+        const hw = Math.max(0.02, st.hw - f.r), hd = Math.max(0.02, st.hd - f.r);
+        f.x = clamp(f.x, st.cx-hw, st.cx+hw);
+        f.z = clamp(f.z, st.cz-hd, st.cz+hd);
+        if (f.y < st.cy + f.r) f.y = st.cy + f.r;
       }
     }
     for (const f of H){
+      if (!f.asleep){
+        if (f.y <= st.cy + f.r + 1e-3 && f.vy < 0){ f.vy = 0; f.vx *= 0.6; f.vz2 *= 0.6; }
+        const sp = Math.abs(f.vx) + Math.abs(f.vy) + Math.abs(f.vz2);
+        f.still = sp < 0.06 ? f.still + dt : 0;
+        if (f.still > 0.45){ f.asleep = true; f.vx = f.vy = f.vz2 = 0; }
+        f.mesh.rotation.y += (f.vx + f.vz2)*dt*0.6;
+      }
       f.mesh.position.set(f.x, f.y, f.z);
-      f.mesh.rotation.y += (f.vx + f.vz2)*dt*0.6;
     }
   }
-  function retire(f){ f.state = 'retire'; f.shrink = 0; f.host = null; }
+  function land(st, f, vy, vx, vz){
+    f.state = 'inCrate'; f.host = st;
+    f.vy = vy; f.vx = vx; f.vz2 = vz; f.still = 0; f.asleep = false;
+    for (const o of st.held){ o.asleep = false; o.still = 0; }   // a new arrival wakes the pile
+    st.held.push(f);
+    if (st.held.length > 5) retire(st.held.shift());
+  }
+  function retire(f){ f.state = 'retire'; f.shrink = 0; f.host = null; f.asleep = false; }
 
   let rate = 0.7, spawnT = 0, nextIn = 0.8, graded = 0, rejects = 0, startT = 0;
   const elCounts = $('pg-counts'), elTp = $('pg-tp'), elState = $('pg-state');
@@ -1683,6 +1861,7 @@ function buildPomo(v){
                  'solenoid offset 240 ms from trigger','edge inference on Raspberry Pi'];
 
   v.__sizers = sizers;
+  v.__crates = [...stations, ...sizers];
   v.update = (t, dt)=>{
     startT += dt;
     belt.tex.offset.x -= (rate*2*dt)/1.2;
@@ -1692,10 +1871,10 @@ function buildPomo(v){
       spawnT = 0; nextIn = rnd(0.9,1.5)/Math.max(0.35, rate);
       const f = fruit.find(o=> o.state==='idle');
       if (f){
-        const sc = rnd(0.82, 1.18);
+        const sc = rnd(0.62, 0.92);
         f.mesh.scale.setScalar(sc); f.r = 0.27*sc;
         f.x = LIP_X; f.z = rnd(-0.2,0.2); f.y = BY + 0.74;
-        f.vz = 0; f.vy = 0; f.vx = 0; f.vz2 = 0;
+        f.vz = 0; f.vy = 0; f.vx = 0; f.vz2 = 0; f.still = 0; f.asleep = false;
         f.grade = null; f.inspected = false; f.host = null;
         f.state = 'drop'; f.mesh.visible = true;
       }
@@ -1733,9 +1912,8 @@ function buildPomo(v){
         f.mesh.position.set(f.x, f.y, f.z);
         if (f.y < 0.80){          // down inside the crate
           const st = sizers.reduce((best,c)=> Math.abs(c.x-f.x) < Math.abs(best.x-f.x) ? c : best, sizers[0]);
-          f.state = 'inCrate'; f.host = st; st.n++;
-          st.held.push(f);
-          if (st.held.length > 6) retire(st.held.shift());
+          st.n++;
+          land(st, f, f.vy, f.vx*0.4, rnd(-0.1,0.1));
         }
         continue;
       }
@@ -1787,10 +1965,7 @@ function buildPomo(v){
         }
         if (f.z > 2.34){                       // off the end of the ramp into the crate
           const st = stations.find(x=> x.name === f.grade.name);
-          f.state = 'inCrate'; f.host = st; 
-          f.vy = -0.3; f.vx = rnd(-0.15,0.15); f.vz2 = 0.5;
-          st.held.push(f);
-          if (st.held.length > 6) retire(st.held.shift());
+          land(st, f, -0.3, rnd(-0.15,0.15), 0.5);
         }
       }
       if (f.state === 'belt' || f.state === 'pushed') f.mesh.position.set(f.x, f.y, f.z);
