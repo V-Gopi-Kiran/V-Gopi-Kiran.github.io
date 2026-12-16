@@ -153,8 +153,8 @@ function daySky(){
   sky.addColorStop(0.00, '#1f6fd0');
   sky.addColorStop(0.34, '#4e9ae4');
   sky.addColorStop(0.62, '#8cc3ef');
-  sky.addColorStop(0.84, '#c5e2f6');
-  sky.addColorStop(1.00, '#e2eef7');
+  sky.addColorStop(0.84, '#aed3ec');
+  sky.addColorStop(1.00, '#c2dff0');
   g.fillStyle = sky; g.fillRect(0,0,1024,512);
   // small cumulus: a few overlapping soft blobs per cloud, thinning toward the horizon
   for (let i=0;i<26;i++){
@@ -1613,17 +1613,17 @@ function buildPomo(v){
   s.background = daySky();
   studio(s, {keyPos:[-9,13,9], keyColor:0xfff6e6, keyI:2.15, sky:0x9fcdff, ground:0x6d5a42,
              hemi:0.7, fillColor:0xcfe4ff, fillI:0.45, shadowSize:16, shadowFar:60});
-  v.target.set(0,1.1,0.9); v.dist = 23; v.az = 0.40; v.elev = 0.26; v.swing = 0.16;
-  s.fog = new THREE.Fog(0xe2eef7, 45, 125);
+  v.target.set(-0.9,1.1,0.9); v.dist = 20; v.az = 0.40; v.elev = 0.26; v.swing = 0.16;
+  s.fog = new THREE.Fog(0xc2dff0, 60, 165);
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(50,50), M.matte(0x4b3b2b));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
 
-  const BY = 1.0, LEN = 13, WIDE = 1.2;
+  const BY = 1.0, LEN = 10.6, WIDE = 1.2;
   const belt = conveyor(LEN, WIDE, BY, 5);
-  belt.group.position.x = -1.1;                 // belt runs from -7.6 to 4.9
+  belt.group.position.x = -2.3;                 // belt runs from -7.6 to 3.0
   s.add(belt.group);
-  const BELT_X1 = 4.9;
+  const BELT_X1 = 3.0;
 
   /* ---- the orchard this line sits in ---- */
   const soil = new THREE.Mesh(new THREE.PlaneGeometry(200,200),
@@ -1655,6 +1655,14 @@ function buildPomo(v){
   }
   for (let r=0;r<4;r++) for (let i=0;i<9;i++)
     pomTree(-23 + i*5.4 + rnd(-1,1), -8.5 - r*4.8 + rnd(-1.2,1.2), r === 0);
+  // a far treeline, so the horizon recedes into something instead of a blank fade
+  const farM = M.matte(0x44664a);
+  for (let i=0;i<46;i++){
+    const blob = new THREE.Mesh(new THREE.ConeGeometry(rnd(3.2,6.4), rnd(8,15), 6), farM);
+    blob.position.set(-150 + i*6.6 + rnd(-2.5,2.5), rnd(1.5,4.5), -70 + rnd(-10,10));
+    blob.rotation.y = rnd(0,6);
+    s.add(blob);
+  }
   // a near-side row, kept out wide so it frames the shot instead of blocking it
   [[-17.5, 7.5], [-14.5, 12.5], [-21, 13], [15.5, 7], [19, 12], [13, 13.5]]
     .forEach(([tx,tz])=> pomTree(tx + rnd(-1,1), tz + rnd(-1,1), false));
@@ -1761,6 +1769,17 @@ function buildPomo(v){
     coil.rotation.x = Math.PI/2; coil.position.set(0, BY+0.3, -1.5); grp.add(coil);
     const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.5,0.1), M.metal(0x5d6578,0.4));
     bracket.position.set(0, BY+0.1, -1.78); grp.add(bracket);
+    // stand and brace, so the actuator is carried by something
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.13, BY+0.34, 0.13), M.metal(0x5d6578,0.4));
+    stand.position.set(0, (BY+0.34)/2, -1.92); stand.castShadow = true; grp.add(stand);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.44,0.06,0.44), M.metal(0x4b5365,0.5));
+    foot.position.set(0, 0.03, -1.92); foot.receiveShadow = true; grp.add(foot);
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,1.25), M.metal(0x5d6578,0.4));
+    brace.position.set(0, BY-0.06, -1.3); grp.add(brace);          // back to the belt frame
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.62,0.07), M.metal(0x5d6578,0.4));
+    strut.position.set(0, BY+0.2, -1.86); strut.rotation.x = -0.35; grp.add(strut);
+    const clampB = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.26,0.16), M.metal(0x6b7486,0.4));
+    clampB.position.set(0, BY+0.3, -1.68); grp.add(clampB);
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,1.0,10), M.metal(0xd4dae6,0.15));
     rod.rotation.x = Math.PI/2; rod.position.set(0, BY+0.3, -0.88); grp.add(rod);
     const pad = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.3,0.07), M.rubber(0x262b36));
@@ -1783,7 +1802,7 @@ function buildPomo(v){
   /* ---- size grader: two diverging poles. Fruit rides the gap until it is
          wider than the fruit, so the small ones drop first and the big ones
          carry on to the far end. ---- */
-  const SX = 4.8, EX = 9.0, SY = BY + 0.19, EY = BY + 0.02;
+  const SX = 2.9, EX = 7.1, SY = BY + 0.19, EY = BY + 0.02;
   const G0 = 0.3064, G1 = 0.5065;
   const gapAt  = x => G0 + (G1-G0)*clamp((x-SX)/(EX-SX), 0, 1);
   const railY  = x => SY + (EY-SY)*clamp((x-SX)/(EX-SX), 0, 1);
@@ -1808,9 +1827,9 @@ function buildPomo(v){
   });
 
   const SIZES = [
-    {name:'A1', col:0x74ecb0, x:5.9},
-    {name:'A2', col:0x6fb6ff, x:7.1},
-    {name:'A3', col:0xff9ec4, x:8.3}
+    {name:'A1', col:0x74ecb0, x:4.0},
+    {name:'A2', col:0x6fb6ff, x:5.2},
+    {name:'A3', col:0xff9ec4, x:6.4}
   ];
   const sizers = SIZES.map(g=>{
     const grp = new THREE.Group(); grp.position.set(g.x, 0, 0); s.add(grp);
