@@ -1145,12 +1145,14 @@ function so101(flip){
   const api = {
     group:g, tip, camMount, L1, L2, H0:0.20,
     want:{yaw:0, a:0.9, b:-1.6, grip:1},
-    set(target){
+    solve(target){
       const loc = g.worldToLocal(target.clone());
-      const yw = Math.atan2(loc.x, loc.z);
-      const reach = Math.hypot(loc.x, loc.z);
-      const k = ik2(L1, L2 + 0.285, reach, loc.y - api.H0);
-      api.want.yaw = yw; api.want.a = k.a; api.want.b = k.b;
+      const k = ik2(L1, L2 + 0.285, Math.hypot(loc.x, loc.z), loc.y - api.H0);
+      return {yaw: Math.atan2(loc.x, loc.z), a: k.a, b: k.b};
+    },
+    set(target){
+      const j = api.solve(target);
+      api.want.yaw = j.yaw; api.want.a = j.a; api.want.b = j.b;
     },
     step(dt, rate){
       const r = rate || 4;
@@ -1714,8 +1716,14 @@ function buildFold(v){
   const pinA = {x:0,y:0,z:0}, pinB = {x:0,y:0,z:0};
   const startA = V(0,0,0), startB = V(0,0,0);
   let T = 0, episode = 1, held = false;
-  let prevStep = null;
+  let prevStep = null, blendL = null, blendR = null;
   const segA = new THREE.Vector3(), segB = new THREE.Vector3();
+  const lerpAng = (a, b, t)=> a + Math.atan2(Math.sin(b-a), Math.cos(b-a))*t;
+  function blendJoints(arm, from, to, e){
+    arm.want.yaw = lerpAng(from.yaw, to.yaw, e);
+    arm.want.a   = lerp(from.a, to.a, e);
+    arm.want.b   = lerp(from.b, to.b, e);
+  }
   let gA = [], gB = [];
   const elState = $('fd-state'), elEp = $('fd-ep');
 
@@ -1733,8 +1741,12 @@ function buildFold(v){
       if (elEp) elEp.textContent = String(episode).padStart(2,'0');
     }
     const {st, u} = stepAt(T);
-    if (st !== prevStep){ segA.copy(TA); segB.copy(TB); prevStep = st; }
-    let label = st.label, grip = 1;
+    if (st !== prevStep){
+      segA.copy(TA); segB.copy(TB); prevStep = st;
+      blendL = {yaw:armL.want.yaw, a:armL.want.a, b:armL.want.b};
+      blendR = {yaw:armR.want.yaw, a:armR.want.a, b:armR.want.b};
+    }
+    let label = st.label, grip = 1, jointMove = false;
 
     if (st.k === 'done'){
       TA.copy(HOME_L); TB.copy(HOME_R);
@@ -1751,9 +1763,12 @@ function buildFold(v){
       const f = st.f, pa = P[f.a.ps[0]], pb = P[f.b.ps[0]];
       if (st.k === 'approach'){
         release();
-        const e = ease(u);                       // glide out of the home pose
-        TA.set(pa.x, pa.y + 0.22, pa.z); TA.lerpVectors(segA, TA, e);
-        TB.set(pb.x, pb.y + 0.22, pb.z); TB.lerpVectors(segB, TB, e);
+        TA.set(pa.x, pa.y + 0.22, pa.z);
+        TB.set(pb.x, pb.y + 0.22, pb.z);
+        const e = ease(u);                       // swing out of the home pose
+        blendJoints(armL, blendL, armL.solve(TA), e);
+        blendJoints(armR, blendR, armR.solve(TB), e);
+        jointMove = true;
       } else if (st.k === 'close'){
         const e = ease(u);
         TA.set(pa.x, lerp(pa.y + 0.22, pa.y + 0.015, e), pa.z);
@@ -1782,16 +1797,18 @@ function buildFold(v){
         if (u > 0.45 && held) release();
         TA.set(pinA.x, pinA.y + 0.16*u, pinA.z);
         TB.set(pinB.x, pinB.y + 0.16*u, pinB.z);
-      } else {                                   // retreat: ease back to home
+      } else {                                   // retreat: swing back to home
         const e = ease(u);
-        TA.lerpVectors(segA, HOME_L, e);
-        TB.lerpVectors(segB, HOME_R, e);
+        blendJoints(armL, blendL, armL.solve(HOME_L), e);
+        blendJoints(armR, blendR, armR.solve(HOME_R), e);
+        TA.copy(HOME_L); TB.copy(HOME_R);
+        jointMove = true;
       }
     }
 
     if (elState && elState.textContent !== label) elState.textContent = label;
     armL.want.grip = grip; armR.want.grip = grip;
-    armL.set(TA); armR.set(TB);
+    if (!jointMove){ armL.set(TA); armR.set(TB); }   // blended moves set the joints themselves
     armL.step(dt, 5); armR.step(dt, 5);
 
     // feed the monitor's traces from the joints the arms are actually holding
