@@ -70,28 +70,40 @@ a{color:inherit}
 <!-- ============================ HERO ============================ -->
 <style>
 #hero{min-height:100vh;display:flex;align-items:center;padding:92px 0 34px;position:relative}
-#hero .eyebrow{font-size:11px;letter-spacing:2.6px;text-transform:uppercase;color:var(--accent);margin-bottom:16px;opacity:0;animation:rise .8s .1s forwards}
-#hero h1{font-size:clamp(38px,7.2vw,88px);line-height:.96;letter-spacing:-2.4px;margin:0;font-weight:700;opacity:0;animation:rise .9s .2s forwards}
-#hero h1 em{font-style:normal;color:var(--faint)}
-#hero .lede{max-width:580px;margin:22px 0 0;font-size:clamp(15px,1.7vw,18px);line-height:1.65;color:var(--dim);opacity:0;animation:rise .9s .35s forwards}
-#hero .facts{display:flex;flex-wrap:wrap;gap:30px;margin-top:30px;opacity:0;animation:rise .9s .5s forwards}
-#hero .facts div b{display:block;font-size:clamp(24px,3.4vw,34px);font-weight:600;letter-spacing:-1px}
-#hero .facts div span{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faint)}
+#hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+#hero h1{font-size:clamp(36px,6vw,74px);line-height:1.04;letter-spacing:-2.2px;margin:0;font-weight:700;opacity:0;animation:rise .9s .2s forwards}
+#hero h1 em{font-style:normal;color:var(--accent)}
+/* a print taped to the page: slight tilt, soft shadow, two strips of tape */
+#hero .snap{justify-self:center;position:relative;width:min(100%,400px);
+  opacity:0;animation:rise 1s .4s forwards;transform:translateY(22px) rotate(-2.2deg)}
+#hero .snap figure{margin:0;padding:13px 13px 52px;background:#f4f1ea;border-radius:2px;
+  box-shadow:0 26px 54px rgba(0,0,0,.52),0 2px 0 rgba(255,255,255,.1) inset}
+#hero .snap img{display:block;width:100%;height:auto;border-radius:1px;background:#20242c}
+#hero .snap figcaption{position:absolute;left:0;right:0;bottom:16px;text-align:center;
+  font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:1.2px;color:#6b6457}
+#hero .snap i{position:absolute;width:112px;height:30px;background:rgba(228,226,208,.46);
+  box-shadow:0 1px 5px rgba(0,0,0,.3);backdrop-filter:blur(1px)}
+#hero .snap i.tl{top:-15px;left:-26px;transform:rotate(-26deg)}
+#hero .snap i.br{bottom:-13px;right:-26px;transform:rotate(-24deg)}
+@media (max-width:860px){
+  #hero .wrap{grid-template-columns:1fr;gap:34px}
+  #hero .snap{width:min(100%,320px);justify-self:start}
+}
 #hero .cue{position:absolute;bottom:34px;left:28px;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:10px}
 #hero .cue i{display:block;width:30px;height:1px;background:var(--faint);animation:slide 1.9s ease-in-out infinite}
 @keyframes rise{to{opacity:1;transform:none}}
 @keyframes slide{0%,100%{transform:scaleX(.4);transform-origin:left}50%{transform:scaleX(1);transform-origin:left}}
-#hero .eyebrow,#hero h1,#hero .lede,#hero .facts{transform:translateY(22px)}
+#hero h1{transform:translateY(22px)}
 </style>
 <header id="hero"><div class="wrap">
-  <div class="eyebrow">Robotics engineer · MSc Twente · Enschede, NL</div>
-  <h1>Machines that<br>work <em>outside</em><br>the lab.</h1>
-  <p class="lede">Two years putting autonomy on real vehicles, a patent on a fruit-grading line, three papers, and an ongoing habit of squeezing vision models onto hardware that has to move. Scroll — every chapter below runs the actual thing.</p>
-  <div class="facts">
-    <div><b>2 yrs</b><span>Field autonomy</span></div>
-    <div><b>3</b><span>Publications</span></div>
-    <div><b>1</b><span>Patent filed</span></div>
-    <div><b>5</b><span>Robots below</span></div>
+  <h1>Hi, Ik ben<br><em>Gopi Kiran</em></h1>
+  <div class="snap">
+    <i class="tl"></i>
+    <figure>
+      <img src="gopi.jpg" width="1400" height="1868" alt="Gopi Kiran Vadlapudi">
+      <figcaption>Gopi Kiran Vadlapudi</figcaption>
+    </figure>
+    <i class="br"></i>
   </div>
   <div class="cue"><i></i> Scroll · drag any scene to look around</div>
 </div></header>
@@ -473,7 +485,7 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=42"></script>
-<script src="scenes.js?v=42"></script>
+<script src="engine.js?v=43"></script>
+<script src="scenes.js?v=43"></script>
 </body>
 </html>

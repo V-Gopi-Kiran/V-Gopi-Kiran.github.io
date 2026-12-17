@@ -2357,7 +2357,7 @@ function buildPomo(v){
   });
   // one crate already filled, waiting to go
   const fullCrate = new THREE.Group();
-  fullCrate.position.set(-4.5, 0, 5.15); fullCrate.rotation.y = 0.22; s.add(fullCrate);
+  fullCrate.position.set(-3.5, 0, 5.55); fullCrate.rotation.y = 0.22; s.add(fullCrate);
   fullCrate.add(woodenCrate(0xb08a5a, 1.2, 0.56, 1.0));
   for (let i=0;i<9;i++){
     const row = (i/4)|0, col = i % 4;
@@ -2383,8 +2383,8 @@ function buildPomo(v){
   });
 
   /* ---- someone working the near tree into the infeed tray ---- */
-  pomTree(-11.9, -2.5, true);
-  const picker = new THREE.Group(); picker.position.set(-10.7, 0, -0.5);
+  pomTree(-11.6, -3.1, true);
+  const picker = new THREE.Group(); picker.position.set(-10.2, 0, 1.5);
   picker.rotation.y = -0.75; picker.scale.setScalar(1.12); s.add(picker);
   const skinM = M.matte(0xc08a62), shirtM = M.matte(0x44709e), legM = M.matte(0x2c3140);
   const strawM = M.matte(0xd3bd82);
