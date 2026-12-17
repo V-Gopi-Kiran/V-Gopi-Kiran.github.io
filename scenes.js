@@ -1694,11 +1694,11 @@ function buildFold(v){
   ];
   const STEPS = [];
   FOLDS.forEach(f=>{
-    STEPS.push({d:1.5, k:'approach', f, label:'approach · locate corners'});
+    STEPS.push({d:1.8, k:'approach', f, label:'approach · locate corners'});
     STEPS.push({d:0.7, k:'close',    f, label:'close grippers'});
     STEPS.push({d:3.3, k:'fold',     f, label:f.label});
     STEPS.push({d:0.6, k:'open',     f, label:'release'});
-    STEPS.push({d:1.5, k:'retreat',  f, label:'retreat · let it settle'});
+    STEPS.push({d:2.2, k:'retreat',  f, label:'retreat · let it settle'});
   });
   STEPS.push({d:2.6, k:'done', f:null, label:'folded in half twice'});
   const TOTAL = STEPS.reduce((a,b)=> a+b.d, 0);
@@ -1711,7 +1711,7 @@ function buildFold(v){
     return {st:STEPS[STEPS.length-1], u:1};
   }
 
-  const HOME_L = V(-0.80, TY+0.44, -0.34), HOME_R = V(0.80, TY+0.44, -0.34);
+  const HOME_L = V(-0.60, TY+0.42, 0.26), HOME_R = V(0.60, TY+0.42, 0.26);
   const TA = V(0,0,0), TB = V(0,0,0);
   const pinA = {x:0,y:0,z:0}, pinB = {x:0,y:0,z:0};
   const startA = V(0,0,0), startB = V(0,0,0);
