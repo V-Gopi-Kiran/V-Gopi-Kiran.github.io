@@ -1714,6 +1714,8 @@ function buildFold(v){
   const pinA = {x:0,y:0,z:0}, pinB = {x:0,y:0,z:0};
   const startA = V(0,0,0), startB = V(0,0,0);
   let T = 0, episode = 1, held = false;
+  let prevStep = null;
+  const segA = new THREE.Vector3(), segB = new THREE.Vector3();
   let gA = [], gB = [];
   const elState = $('fd-state'), elEp = $('fd-ep');
 
@@ -1731,6 +1733,7 @@ function buildFold(v){
       if (elEp) elEp.textContent = String(episode).padStart(2,'0');
     }
     const {st, u} = stepAt(T);
+    if (st !== prevStep){ segA.copy(TA); segB.copy(TB); prevStep = st; }
     let label = st.label, grip = 1;
 
     if (st.k === 'done'){
@@ -1748,8 +1751,9 @@ function buildFold(v){
       const f = st.f, pa = P[f.a.ps[0]], pb = P[f.b.ps[0]];
       if (st.k === 'approach'){
         release();
-        TA.set(pa.x, pa.y + 0.22, pa.z);
-        TB.set(pb.x, pb.y + 0.22, pb.z);
+        const e = ease(u);                       // glide out of the home pose
+        TA.set(pa.x, pa.y + 0.22, pa.z); TA.lerpVectors(segA, TA, e);
+        TB.set(pb.x, pb.y + 0.22, pb.z); TB.lerpVectors(segB, TB, e);
       } else if (st.k === 'close'){
         const e = ease(u);
         TA.set(pa.x, lerp(pa.y + 0.22, pa.y + 0.015, e), pa.z);
@@ -1778,8 +1782,10 @@ function buildFold(v){
         if (u > 0.45 && held) release();
         TA.set(pinA.x, pinA.y + 0.16*u, pinA.z);
         TB.set(pinB.x, pinB.y + 0.16*u, pinB.z);
-      } else {
-        TA.copy(HOME_L); TB.copy(HOME_R);
+      } else {                                   // retreat: ease back to home
+        const e = ease(u);
+        TA.lerpVectors(segA, HOME_L, e);
+        TB.lerpVectors(segB, HOME_R, e);
       }
     }
 
@@ -2332,6 +2338,23 @@ function buildPomo(v){
       stack.add(c);
     }
   });
+  // one crate already filled, waiting to go
+  const fullCrate = new THREE.Group();
+  fullCrate.position.set(-4.5, 0, 5.15); fullCrate.rotation.y = 0.22; s.add(fullCrate);
+  fullCrate.add(woodenCrate(0xb08a5a, 1.2, 0.56, 1.0));
+  for (let i=0;i<9;i++){
+    const row = (i/4)|0, col = i % 4;
+    const pg = pomegranate();
+    const sc = rnd(0.66, 0.9);
+    pg.scale.setScalar(sc);
+    pg.position.set(-0.36 + col*0.25 + rnd(-0.03,0.03),
+                    0.14 + row*0.17 + 0.27*sc,
+                    -0.2 + row*0.22 + rnd(-0.04,0.04));
+    pg.rotation.set(rnd(0,6), rnd(0,6), rnd(0,6));
+    pg.castShadow = true;
+    fullCrate.add(pg);
+  }
+
   const pallet = new THREE.Group(); pallet.position.set(1.0, 0, 5.6); pallet.rotation.y = 0.3; s.add(pallet);
   for (let k=0;k<5;k++){
     const plank = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.18), M.plastic(0x8a6a44, 0.9));
