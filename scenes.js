@@ -1884,7 +1884,7 @@ function guardMeshTexture(){
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d');
   g.clearRect(0,0,64,64);
-  g.strokeStyle = 'rgba(196,206,222,0.85)'; g.lineWidth = 2.4;
+  g.strokeStyle = 'rgba(214,224,240,0.95)'; g.lineWidth = 2.8;
   for (let i=-64;i<=64;i+=16){
     g.beginPath(); g.moveTo(i,0); g.lineTo(i+64,64); g.stroke();
     g.beginPath(); g.moveTo(i+64,0); g.lineTo(i,64); g.stroke();
@@ -1898,17 +1898,21 @@ function guardMeshTexture(){
 function shopFloorTexture(){
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#6e737c'; g.fillRect(0,0,512,512);
-  for (let i=0;i<7000;i++){
+  g.fillStyle = '#3c414b'; g.fillRect(0,0,512,512);
+  for (let i=0;i<9000;i++){
     const t = Math.random();
-    g.fillStyle = t<0.5 ? 'rgba(92,97,106,0.4)' : 'rgba(142,148,158,0.32)';
-    g.beginPath(); g.arc(Math.random()*512, Math.random()*512, 0.7+Math.random()*2.2, 0, 7); g.fill();
+    g.fillStyle = t<0.5 ? 'rgba(45,49,57,0.45)' : 'rgba(96,103,116,0.3)';
+    g.beginPath(); g.arc(Math.random()*512, Math.random()*512, 0.7+Math.random()*2.4, 0, 7); g.fill();
   }
-  g.strokeStyle = 'rgba(70,75,83,0.75)'; g.lineWidth = 3;
+  // poured-slab joints, with a lighter chamfer along one side
+  g.strokeStyle = 'rgba(28,31,37,0.8)'; g.lineWidth = 3.5;
   g.beginPath(); g.moveTo(0,256); g.lineTo(512,256); g.stroke();
   g.beginPath(); g.moveTo(256,0); g.lineTo(256,512); g.stroke();
+  g.strokeStyle = 'rgba(118,126,140,0.22)'; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(0,252); g.lineTo(512,252); g.stroke();
+  g.beginPath(); g.moveTo(252,0); g.lineTo(252,512); g.stroke();
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9,9);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16,16);
   if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
   return t;
 }
@@ -1956,14 +1960,16 @@ function sixAxis(bodyCol){
 
 function buildScara(v){
   const s = v.scene;
-  s.background = vGradient([[0,'#121722'],[0.5,'#1e2735'],[1,'#39414f']]);
-  studio(s, {keyPos:[6,11,7], keyColor:0xfff4e4, keyI:2.0, sky:0xcadcf8, ground:0x55595f,
-             hemi:0.6, fillColor:0xa8c0e6, fillI:0.42, shadowSize:14, shadowFar:46});
-  v.target.set(0.7,1.6,-0.1); v.dist = 19.5; v.az = 0.46; v.elev = 0.335; v.swing = 0.24;
+  s.background = vGradient([[0,'#0d111a'],[0.46,'#18202e'],[1,'#2b3341']]);
+  s.fog = new THREE.Fog(0x222a36, 34, 72);
+  studio(s, {keyPos:[7,12,8], keyColor:0xfff2de, keyI:1.45, sky:0x9fb8dd, ground:0x343841,
+             hemi:0.5, fillColor:0x8fa9cf, fillI:0.34, shadowSize:16, shadowFar:52});
+  v.target.set(1.0,1.6,-0.1); v.dist = 20.5; v.az = 0.44; v.elev = 0.325; v.swing = 0.30;
 
   /* ---------------- shop floor ---------------- */
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(90,90),
-    new THREE.MeshStandardMaterial({map: shopFloorTexture(), roughness:0.8, metalness:0.03}));
+    new THREE.MeshStandardMaterial({map: shopFloorTexture(), roughness:0.52, metalness:0.06,
+                                    envMap:ENVMAP, envMapIntensity:0.35}));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
 
   const hazTex = hazardTexture();
@@ -2173,7 +2179,7 @@ function buildScara(v){
   feedWrist.cam.rotation.set(-1.15, 0, 0); wmount.add(feedWrist.cam);
 
   /* ---------------- operator desk, outside the cell ---------------- */
-  const desk = new THREE.Group(); desk.position.set(7.6, 0, 2.6); desk.rotation.y = -0.85; s.add(desk);
+  const desk = new THREE.Group(); desk.position.set(7.4, 0, 3.0); desk.rotation.y = -0.85; s.add(desk);
   const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.3,0.07,1.0), M.plastic(0x8d6a45, 0.7));
   dtop.position.y = 0.78; dtop.castShadow = true; dtop.receiveShadow = true; desk.add(dtop);
   [[-1.05,-0.42],[1.05,-0.42],[-1.05,0.42],[1.05,0.42]].forEach(([lx,lz])=>{
@@ -2217,7 +2223,7 @@ function buildScara(v){
   keys.rotation.x = -Math.PI/2; keys.position.set(-0.25, 0.828, 0.14); desk.add(keys);
   const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.04,10,8), M.plastic(0x2b2f37,0.5));
   mouse.scale.set(0.78,0.42,1.15); mouse.position.set(0.14, 0.818, 0.15); mouse.castShadow = true; desk.add(mouse);
-  const chair = new THREE.Group(); chair.position.set(7.0, 0, 4.0); s.add(chair);
+  const chair = new THREE.Group(); chair.position.set(6.8, 0, 4.4); s.add(chair);
   const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.24,0.09,14), M.plastic(0x2e3440,0.6));
   seat.position.y = 0.5; seat.castShadow = true; chair.add(seat);
   const backr = new THREE.Mesh(new THREE.BoxGeometry(0.44,0.44,0.07), M.plastic(0x2e3440,0.6));
@@ -2227,10 +2233,10 @@ function buildScara(v){
 
   /* ---------------- neighbouring cells ---------------- */
   // palletising: a six-axis arm stacking cartons onto a pallet
-  const pal = sixAxis(0xe8731c); pal.group.position.set(-12.2, 0, -1.2);
+  const pal = sixAxis(0xe8731c); pal.group.position.set(-9.9, 0, -1.3);
   pal.group.rotation.y = 0.5; s.add(pal.group);
   const cartonM = M.plastic(0xb0804e, 0.82);
-  const palletG = new THREE.Group(); palletG.position.set(-10.4, 0, 1.0); s.add(palletG);
+  const palletG = new THREE.Group(); palletG.position.set(-8.9, 0, 0.9); s.add(palletG);
   for (let k=0;k<4;k++){
     const pl = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.06,0.2), M.plastic(0x8a6a44,0.85));
     pl.position.set(0, 0.12, -0.6 + k*0.4); palletG.add(pl);
@@ -2248,23 +2254,23 @@ function buildScara(v){
     box.castShadow = true; palletG.add(box); stackBoxes.push(box);
   }
   const feedConv = conveyor(3.4, 0.8, 0.8, 3);
-  feedConv.group.position.set(-13.8, 0, 1.6); feedConv.group.rotation.y = 0.5; s.add(feedConv.group);
+  feedConv.group.position.set(-11.7, 0, 1.4); feedConv.group.rotation.y = 0.5; s.add(feedConv.group);
   const flyBox = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.4,0.52), cartonM);
   flyBox.castShadow = true; s.add(flyBox);
 
   // welding: a six-axis arm running a seam, with an arc and sparks
-  const weld = sixAxis(0x2f6fd0); weld.group.position.set(11.4, 0, -1.4);
+  const weld = sixAxis(0x2f6fd0); weld.group.position.set(9.3, 0, -1.5);
   weld.group.rotation.y = -0.6; s.add(weld.group);
   const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.055,0.4,10), M.metal(0x9aa3b4,0.3));
   torch.position.y = 0.2; torch.rotation.x = 0.4; weld.tool.add(torch);
   const jigT = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.1,1.1), M.metal(0x6b7383,0.4));
-  jigT.position.set(12.4, 0.86, 0.5); jigT.castShadow = true; s.add(jigT);
+  jigT.position.set(10.2, 0.86, 0.4); jigT.castShadow = true; s.add(jigT);
   [[-0.78,-0.42],[0.78,-0.42],[-0.78,0.42],[0.78,0.42]].forEach(([lx,lz])=>{
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.82,0.1), M.metal(0x4f5664,0.45));
-    leg.position.set(12.4+lx, 0.41, 0.5+lz); s.add(leg);
+    leg.position.set(10.2+lx, 0.41, 0.4+lz); s.add(leg);
   });
   const part = new THREE.Mesh(new THREE.BoxGeometry(1.3,0.16,0.5), M.metal(0x8992a3,0.42));
-  part.position.set(12.4, 0.99, 0.5); part.castShadow = true; s.add(part);
+  part.position.set(10.2, 0.99, 0.4); part.castShadow = true; s.add(part);
   const arc = new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8),
     new THREE.MeshBasicMaterial({color:0xcfe4ff, transparent:true, opacity:0}));
   s.add(arc);
@@ -2278,7 +2284,7 @@ function buildScara(v){
   s.add(sparks);
   const curtain = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 2.4),
     new THREE.MeshBasicMaterial({color:0x8a3a2a, transparent:true, opacity:0.3, side:THREE.DoubleSide}));
-  curtain.position.set(11.8, 1.2, -3.4); s.add(curtain);
+  curtain.position.set(9.8, 1.2, -3.5); s.add(curtain);
 
   /* ---------------- peppers ---------------- */
   const PEPPER_MAT = {};
