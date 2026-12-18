@@ -1837,28 +1837,29 @@ function buildFold(v){
    three soft lobes and the slight curve a real one has. A lathe cannot do the
    lobes or the bend, so the surface is swept by hand. */
 function pointedPepper(color){
-  const SEG = 30, RING = 16, LEN = 1.34;
+  // A pepper is about 16 cm long next to a 1.3 m belt, so it is built small and
+  // lying along +X: no group rotation for callers to clobber.
+  const SEG = 26, RING = 14, LEN = 0.46, R0 = 0.077;
   const pos = new Float32Array((SEG+1)*RING*3);
   const idx = [];
   for (let i=0;i<=SEG;i++){
     const t = i/SEG;
     const prof = Math.sin(Math.PI * Math.pow(t, 0.42));     // fat shoulder, long taper
-    const rad  = 0.205 * prof * (1 - 0.3*t*t);
-    const bend = 0.2 * t * t;                               // it leans as it tapers
-    const y = -t*LEN;
+    const rad  = R0 * prof * (1 - 0.3*t*t);
+    const bend = 0.07 * t * t;                              // it leans as it tapers
+    const x = t*LEN;
     for (let j=0;j<RING;j++){
-      const a = (j/RING)*Math.PI*2;
-      const lobe = 1 + 0.085*Math.cos(a*3) * (1 - t*0.5);   // three creases down the side
+      const ang = (j/RING)*Math.PI*2;
+      const lobe = 1 + 0.085*Math.cos(ang*3) * (1 - t*0.5); // three creases down the side
       const k = (i*RING + j)*3;
-      pos[k]   = Math.cos(a)*rad*lobe + bend;
-      pos[k+1] = y;
-      pos[k+2] = Math.sin(a)*rad*lobe;
+      pos[k]   = x;
+      pos[k+1] = Math.sin(ang)*rad*lobe + bend;
+      pos[k+2] = Math.cos(ang)*rad*lobe;
     }
   }
   for (let i=0;i<SEG;i++) for (let j=0;j<RING;j++){
-    const a = i*RING + j, b2 = i*RING + (j+1)%RING;
-    const c = a + RING, d = b2 + RING;
-    idx.push(a, c, b2, b2, c, d);
+    const q = i*RING + j, w = i*RING + (j+1)%RING;
+    idx.push(q, q+RING, w, w, q+RING, w+RING);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -1869,12 +1870,12 @@ function pointedPepper(color){
   const body = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(
     {color, roughness:0.22, metalness:0.04, envMap:ENVMAP, envMapIntensity:1.1}));
   body.castShadow = true; g.add(body);
-  const calyx = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 6, 0, 6.3, 0, 1.1),
+  const calyx = new THREE.Mesh(new THREE.SphereGeometry(0.055, 9, 6, 0, 6.3, 0, 1.2),
                                M.plastic(0x4a7a2e, 0.7));
-  calyx.scale.set(1, 0.6, 1); calyx.position.y = 0.01; g.add(calyx);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.042,0.2,8), M.plastic(0x44702a,0.72));
-  stem.position.y = 0.11; stem.rotation.z = 0.22; g.add(stem);
-  g.rotation.z = Math.PI/2;                                 // lie it on the belt
+  calyx.scale.set(0.62, 1, 1); calyx.rotation.z = Math.PI/2;
+  calyx.position.x = 0.004; g.add(calyx);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.016,0.075,7), M.plastic(0x44702a,0.72));
+  stem.rotation.z = Math.PI/2 + 0.2; stem.position.set(-0.038, 0.006, 0); g.add(stem);
   return g;
 }
 const pepperMesh = pointedPepper;
@@ -1958,13 +1959,109 @@ function sixAxis(bodyCol){
   return {group:g, swivel, shoulder, elbow, wrist, tool};
 }
 
+function factoryHall(s){
+  const g = new THREE.Group(); s.add(g);
+  const d = new THREE.Object3D();
+  const put = (im, i, x, y, z, sx, sy, sz, ry)=>{
+    d.position.set(x,y,z); d.rotation.set(0, ry||0, 0); d.scale.set(sx,sy,sz);
+    d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+  };
+  const steel = M.metal(0x7c8597, 0.38), dim = M.paint(0x49505e, 0.5),
+        pale  = M.paint(0x9ba4b2, 0.42);
+
+  // back wall and side cladding, far enough out to read as a hall
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(96, 13),
+    new THREE.MeshStandardMaterial({map: wallTexture(), roughness:0.9, metalness:0.02}));
+  wall.position.set(0, 6.5, -34); g.add(wall);
+  const side = new THREE.Mesh(new THREE.PlaneGeometry(40, 13),
+    new THREE.MeshStandardMaterial({map: wallTexture(), roughness:0.9, metalness:0.02}));
+  side.rotation.y = Math.PI/2; side.position.set(-40, 6.5, -14); g.add(side);
+
+  // roof trusses with light strips down the hall
+  const BAYS = 7;
+  const beam = new THREE.InstancedMesh(new THREE.BoxGeometry(1,0.34,0.34), steel, BAYS);
+  const strip = new THREE.InstancedMesh(new THREE.BoxGeometry(1,0.1,0.3),
+    M.glow(0xdfeaff, 0.9), BAYS);
+  const col = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46,1,0.46), pale, BAYS*2);
+  for (let i=0;i<BAYS;i++){
+    const z = -3 - i*4.6;
+    put(beam, i, 0, 11.4, z, 80, 1, 1);
+    put(strip, i, -4, 11.1, z, 26, 1, 1);
+    put(col, i*2,   -21, 5.7, z, 1, 11.4, 1);
+    put(col, i*2+1,  21, 5.7, z, 1, 11.4, 1);
+  }
+  [beam, strip, col].forEach(m=>{ m.instanceMatrix.needsUpdate = true; g.add(m); });
+
+  // two production lines running across the back
+  const LINES = [{z:-11.5, n:9}, {z:-18.5, n:11}];
+  let machineN = 0, legN = 0, boxN = 0;
+  LINES.forEach(L=> machineN += L.n);
+  const machine = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), dim, machineN);
+  const cowl    = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), pale, machineN);
+  const lamp    = new THREE.InstancedMesh(new THREE.BoxGeometry(1,0.08,0.16),
+    M.glow(0x9fd6ff, 0.8), machineN);
+  const crate   = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+    M.plastic(0xa8793f, 0.8), 26);
+  let mi = 0, ci = 0, seed = 20261218;
+  const rr = ()=>{ seed = (seed*1664525 + 1013904223) >>> 0; return seed/4294967296; };
+  LINES.forEach(L=>{
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(46, 0.22, 0.8),
+      M.metal(0x6a7284, 0.4));
+    rail.position.set(-2, 1.05, L.z); g.add(rail);
+    for (let i=0;i<L.n;i++){
+      const x = -24 + i*(46/(L.n-1)) + rr()*1.2;
+      const h = 1.6 + rr()*1.5, w = 1.5 + rr()*1.1;
+      put(machine, mi, x, h/2, L.z - 0.9, w, h, 1.5);
+      put(cowl,    mi, x, h + 0.16, L.z - 0.9, w*0.8, 0.32, 1.2);
+      put(lamp,    mi, x, h + 0.44, L.z - 1.3, w*0.6, 1, 1);
+      mi++;
+      if (ci < 26 && rr() < 0.75){
+        put(crate, ci++, x + rr()*2 - 1, 0.33, L.z + 2.4 + rr()*1.6,
+            1.0, 0.66, 0.9, rr()*0.7);
+      }
+    }
+  });
+  for (; ci < 26; ci++) put(crate, ci, 0, -40, 0, 0.01, 0.01, 0.01);
+  [machine, cowl, lamp, crate].forEach(m=>{ m.instanceMatrix.needsUpdate = true; g.add(m); });
+
+  // a mezzanine walkway along the back, to give the hall a storey
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(50, 0.26, 3.4), M.metal(0x697183, 0.42));
+  deck.position.set(-4, 4.4, -27); g.add(deck);
+  const RAILN = 26;
+  const rail2 = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07,1.0,0.07),
+    M.paint(0xd8c24a, 0.5), RAILN);
+  for (let i=0;i<RAILN;i++) put(rail2, i, -28 + i*1.95, 5.03, -25.4, 1, 1, 1);
+  rail2.instanceMatrix.needsUpdate = true; g.add(rail2);
+  const handr = new THREE.Mesh(new THREE.BoxGeometry(50, 0.08, 0.08), M.paint(0xd8c24a, 0.5));
+  handr.position.set(-4, 5.5, -25.4); g.add(handr);
+
+  g.traverse(o=>{ if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
+  return g;
+}
+
+function wallTexture(){
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0,0,0,256);
+  grd.addColorStop(0, '#5b6474'); grd.addColorStop(0.55, '#4b5361'); grd.addColorStop(1, '#3d4450');
+  g.fillStyle = grd; g.fillRect(0,0,128,256);
+  g.strokeStyle = 'rgba(32,37,45,0.55)'; g.lineWidth = 2;
+  for (let x=0;x<=128;x+=16){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,256); g.stroke(); }
+  g.strokeStyle = 'rgba(126,136,152,0.22)'; g.lineWidth = 1;
+  for (let x=6;x<=128;x+=16){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,256); g.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(12,1);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
 function buildScara(v){
   const s = v.scene;
   s.background = vGradient([[0,'#0d111a'],[0.46,'#18202e'],[1,'#2b3341']]);
   s.fog = new THREE.Fog(0x222a36, 34, 72);
   studio(s, {keyPos:[7,12,8], keyColor:0xfff2de, keyI:1.45, sky:0x9fb8dd, ground:0x343841,
              hemi:0.5, fillColor:0x8fa9cf, fillI:0.34, shadowSize:16, shadowFar:52});
-  v.target.set(1.0,1.6,-0.1); v.dist = 20.5; v.az = 0.44; v.elev = 0.325; v.swing = 0.30;
+  v.target.set(0.5,1.9,-0.6); v.dist = 23.5; v.az = 0.42; v.elev = 0.30; v.swing = 0.34;
 
   /* ---------------- shop floor ---------------- */
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(90,90),
@@ -1986,6 +2083,7 @@ function buildScara(v){
       line.rotation.x = -Math.PI/2; line.position.set(x, 0.005, z + sg*d/2); s.add(line);
     });
   }
+  factoryHall(s);
   walkway(0, 6.4, 54, 2.6);
   const CELL = {x0:-7.6, x1:6.0, z0:-3.0, z1:2.9};
   hazardStrip((CELL.x0+CELL.x1)/2, CELL.z1 + 0.25, CELL.x1-CELL.x0, 0.3, 26);
@@ -2036,87 +2134,145 @@ function buildScara(v){
     new THREE.MeshBasicMaterial({color:0x74ecb0, transparent:true, opacity:0, side:THREE.DoubleSide, depthWrite:false}));
   scan.rotation.y = Math.PI/2; scan.position.set(0, BY+0.42, 0); arch.add(scan);
 
-  /* ---------------- delta robot over the line ---------------- */
-  const DX = 1.0, DZ = 0, DBASE = 4.4;
-  const RB = 0.95, LU = 1.45, LF = 3.4, RE = 0.3;
-  const steelM = M.metal(0x8d96a8, 0.34), whiteM = M.paint(0xeef1f6, 0.3);
-  const gantry = new THREE.Group(); s.add(gantry);
-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, DBASE+0.3, 0.15), steelM);
-    post.position.set(DX + sx*1.75, (DBASE+0.3)/2, DZ + sz*1.75);
-    post.castShadow = true; gantry.add(post);
-  });
-  [[0,-1],[0,1]].forEach(([_,sz])=>{
-    const r1 = new THREE.Mesh(new THREE.BoxGeometry(3.65,0.14,0.14), steelM);
-    r1.position.set(DX, DBASE+0.3, DZ + sz*1.75); gantry.add(r1);
-  });
-  [[-1,0],[1,0]].forEach(([sx])=>{
-    const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,3.65), steelM);
-    r2.position.set(DX + sx*1.75, DBASE+0.3, DZ); gantry.add(r2);
-  });
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(RB+0.22, RB+0.22, 0.2, 3), whiteM);
-  plate.position.set(DX, DBASE, DZ); plate.rotation.y = Math.PI/6;
-  plate.castShadow = true; s.add(plate);
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.36,0.26,16), M.paint(0x2a3040,0.4));
-  hood.position.set(DX, DBASE+0.22, DZ); s.add(hood);
+  /* ---------------- Delta-series SCARA beside the line ----------------
+     Column, two horizontal links, a ball-screw spline that slides through the
+     second arm's head, and the corrugated cable conduit arcing over the top. */
+  const BX = 1.0, BZ = -1.5;            // column centre
+  const L1 = 2.25, L2 = 1.7;            // link lengths
+  const ARM_Y = 2.02;                   // the J1 arm's centre height
+  const whiteM = M.paint(0xeff2f6, 0.24), blueM = M.paint(0x1a86c8, 0.3),
+        greyM  = M.paint(0x97a0ae, 0.34), steelM = M.metal(0x8d96a8, 0.34),
+        darkM  = M.paint(0x262b33, 0.4);
 
-  const UP = new THREE.Vector3(0,1,0);
-  function rod(len, r, mat){
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), mat);
-    m.scale.y = len; m.castShadow = true; return m;
-  }
-  function aim(mesh, from, to){                    // stretch a unit rod between two points
-    const d = new THREE.Vector3().subVectors(to, from);
-    const L = d.length() || 1e-4;
-    mesh.position.copy(from).addScaledVector(d, 0.5);
-    mesh.scale.y = L;
-    mesh.quaternion.setFromUnitVectors(UP, d.clone().normalize());
-  }
-  const arms = [];
-  for (let i=0;i<3;i++){
-    const phi = i*Math.PI*2/3 + Math.PI/6;
-    const upper = rod(1, 0.075, whiteM); s.add(upper);
-    const f1 = rod(1, 0.028, M.metal(0xcdd5e2, 0.22)); s.add(f1);
-    const f2 = rod(1, 0.028, M.metal(0xcdd5e2, 0.22)); s.add(f2);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.3,12), M.paint(0x2a3040,0.4));
-    hub.position.set(DX + Math.cos(phi)*RB, DBASE-0.02, DZ + Math.sin(phi)*RB);
-    hub.rotation.x = Math.PI/2; hub.rotation.y = phi; s.add(hub);
-    arms.push({phi, upper, f1, f2,
-      S: new THREE.Vector3(DX + Math.cos(phi)*RB, DBASE - 0.02, DZ + Math.sin(phi)*RB)});
-  }
-  // travelling plate and gripper
+  // pedestal and fixed column
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.92,0.1,0.92), M.metal(0x4e5666,0.45));
+  foot.position.set(BX, 0.05, BZ); foot.castShadow = foot.receiveShadow = true; s.add(foot);
+  const column = new THREE.Mesh(new THREE.BoxGeometry(0.6, ARM_Y-0.34, 0.6), whiteM);
+  column.position.set(BX, (ARM_Y-0.34)/2 + 0.1, BZ); column.castShadow = true; s.add(column);
+  const colBand = new THREE.Mesh(new THREE.BoxGeometry(0.63, 0.1, 0.63), blueM);
+  colBand.position.set(BX, ARM_Y-0.3, BZ); s.add(colBand);
+  const colCap = new THREE.Mesh(new THREE.CylinderGeometry(0.33,0.33,0.22,20), whiteM);
+  colCap.position.set(BX, ARM_Y-0.14, BZ); colCap.castShadow = true; s.add(colCap);
+  // controller cabinet at the foot of the column
+  const ctrl = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.78,0.84), greyM);
+  ctrl.position.set(BX - 0.95, 0.39, BZ - 0.1); ctrl.castShadow = true; s.add(ctrl);
+  const ctrlFace = new THREE.Mesh(new THREE.BoxGeometry(0.03,0.5,0.6), darkM);
+  ctrlFace.position.set(BX - 0.65, 0.46, BZ - 0.1); s.add(ctrlFace);
+  const ctrlLed = new THREE.Mesh(new THREE.BoxGeometry(0.02,0.05,0.26), M.glow(0x56e08a, 1.4));
+  ctrlLed.position.set(BX - 0.635, 0.62, BZ - 0.1); s.add(ctrlLed);
+
+  // J1: the first arm swings about the column
+  const j1g = new THREE.Group(); j1g.position.set(BX, ARM_Y, BZ); s.add(j1g);
+  const link1 = new THREE.Mesh(new THREE.BoxGeometry(L1+0.34, 0.3, 0.42), whiteM);
+  link1.position.x = L1/2; link1.castShadow = true; j1g.add(link1);
+  const l1Band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.32, 0.44), blueM);
+  l1Band.position.x = L1 - 0.1; j1g.add(l1Band);
+  const j1Hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.36,20), whiteM);
+  j1Hub.castShadow = true; j1g.add(j1Hub);
+
+  // J2: the second arm carries the Z head
+  const j2g = new THREE.Group(); j2g.position.x = L1; j1g.add(j2g);
+  const link2 = new THREE.Mesh(new THREE.BoxGeometry(L2+0.3, 0.46, 0.4), whiteM);
+  link2.position.set(L2/2, 0.02, 0); link2.castShadow = true; j2g.add(link2);
+  const j2Hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.5,20), whiteM);
+  j2Hub.castShadow = true; j2g.add(j2Hub);
+  // the head: a tall white housing with a blue collar, the spline running through it
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.78, 0.44), whiteM);
+  head.position.set(L2, 0.16, 0); head.castShadow = true; j2g.add(head);
+  const headBand = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.09,18), blueM);
+  headBand.position.set(L2, -0.24, 0); j2g.add(headBand);
+  const headTop = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.08,18), greyM);
+  headTop.position.set(L2, 0.58, 0); j2g.add(headTop);
+
+  // the ball-screw spline slides through the head, so it pokes out above when the tool is up
+  const SPLINE_L = 1.75;
+  const spline = new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.052,SPLINE_L,14),
+    M.metal(0xc3cad6, 0.18));
+  spline.castShadow = true; j2g.add(spline);
+  const splineNut = new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,0.14,14), darkM);
+  j2g.add(splineNut);
+
+  // the tool: flange, two fingers, wrist camera
   const tcp = new THREE.Group(); s.add(tcp);
-  const tPlate = new THREE.Mesh(new THREE.CylinderGeometry(RE+0.1, RE+0.1, 0.07, 3), whiteM);
-  tPlate.rotation.y = Math.PI/6; tPlate.castShadow = true; tcp.add(tPlate);
-  const tBody = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.2,0.2), M.paint(0x2a3040,0.4));
-  tBody.position.y = -0.14; tcp.add(tBody);
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.085,0.09,14), M.metal(0xaab3c2,0.28));
+  flange.position.y = 0.24; tcp.add(flange);
+  const gripBody = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.17,0.17), darkM);
+  gripBody.position.y = 0.12; tcp.add(gripBody);
   const fingers = [];
   [-1,1].forEach(sg=>{
-    const f = new THREE.Mesh(new THREE.BoxGeometry(0.035,0.2,0.1), M.metal(0xb6bfcd,0.3));
-    f.position.set(sg*0.1, -0.32, 0); f.castShadow = true; tcp.add(f); fingers.push({m:f, sg});
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.032,0.2,0.1), M.metal(0xb6bfcd,0.3));
+    f.position.set(sg*0.1, -0.03, 0); f.castShadow = true; tcp.add(f); fingers.push({m:f, sg});
   });
-  const wcam = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.09,0.1), M.paint(0x16191f,0.35));
-  wcam.position.set(0, -0.16, 0.19); tcp.add(wcam);
-  const wlens = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.035,0.04,10), M.metal(0x0a0c11,0.1));
-  wlens.rotation.x = Math.PI/2; wlens.position.set(0, -0.2, 0.21); tcp.add(wlens);
-  const wmount = new THREE.Object3D(); wmount.position.set(0, -0.22, 0.2); tcp.add(wmount);
+  const wcam = new THREE.Mesh(new THREE.BoxGeometry(0.13,0.085,0.1), M.paint(0x16191f,0.35));
+  wcam.position.set(0, 0.11, 0.17); tcp.add(wcam);
+  const wlens = new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.033,0.04,10), M.metal(0x0a0c11,0.1));
+  wlens.rotation.x = Math.PI/2; wlens.position.set(0, 0.07, 0.19); tcp.add(wlens);
+  const wmount = new THREE.Object3D(); wmount.position.set(0, 0.05, 0.18); tcp.add(wmount);
 
-  const P = new THREE.Vector3(DX, 1.9, DZ);       // commanded tool position
-  const Pw = new THREE.Vector3(), Ew = new THREE.Vector3(), El = new THREE.Vector3();
-  function poseDelta(){
-    tcp.position.copy(P);
-    for (const A of arms){
-      const cx = Math.cos(A.phi), cz = Math.sin(A.phi);
-      Ew.set(P.x + cx*RE, P.y, P.z + cz*RE);
-      const vx = Ew.x - A.S.x, vy = Ew.y - A.S.y, vz = Ew.z - A.S.z;
-      const r = vx*cx + vz*cz, o = -vx*cz + vz*cx;
-      const lf = Math.sqrt(Math.max(LF*LF - o*o, 0.04));
-      const k = ik2(LU, lf, r, vy);
-      El.set(A.S.x + cx*Math.cos(k.a)*LU, A.S.y + Math.sin(k.a)*LU, A.S.z + cz*Math.cos(k.a)*LU);
-      aim(A.upper, A.S, El);
-      Pw.set(Ew.x - cz*0.075, Ew.y, Ew.z + cx*0.075); aim(A.f1, El, Pw);
-      Pw.set(Ew.x + cz*0.075, Ew.y, Ew.z - cx*0.075); aim(A.f2, El, Pw);
+  // corrugated cable conduit, column top to head top, re-aimed each frame
+  const CSEG = 15, conduit = [];
+  for (let i=0;i<CSEG;i++){
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.052,1,8), M.plastic(0x1b1e24, 0.6));
+    s.add(seg); conduit.push(seg);
+    if (i % 2 === 0){
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.063,0.063,0.045,8), M.plastic(0x2a2e36, 0.6));
+      s.add(rib); conduit.push(rib);
     }
+  }
+  const UP = new THREE.Vector3(0,1,0);
+  function aim(mesh, from, to, fixedLen){
+    const dx = to.x-from.x, dy = to.y-from.y, dz = to.z-from.z;
+    const L = Math.hypot(dx,dy,dz) || 1e-4;
+    mesh.position.set(from.x + dx*0.5, from.y + dy*0.5, from.z + dz*0.5);
+    if (fixedLen === undefined) mesh.scale.y = L;
+    TMPV.set(dx/L, dy/L, dz/L);
+    mesh.quaternion.setFromUnitVectors(UP, TMPV);
+  }
+  const cA = new THREE.Vector3(), cB = new THREE.Vector3(), cC = new THREE.Vector3(),
+        cP = new THREE.Vector3(), cQ = new THREE.Vector3();
+
+  /* SCARA inverse kinematics in the floor plane. Local +x of a group rotated by
+     rotation.y points at (cos, 0, -sin), so the plane is (u = x, w = -z). */
+  const P = new THREE.Vector3(BX + L1, 1.95, BZ + L2);   // commanded grip point
+  let j1a = 0, j2a = 0;
+  function poseArm(){
+    const du = P.x - BX, dw = -(P.z - BZ);
+    let d = Math.hypot(du, dw);
+    d = clamp(d, Math.abs(L1-L2) + 0.05, L1 + L2 - 0.05);
+    const c2 = clamp((d*d - L1*L1 - L2*L2) / (2*L1*L2), -1, 1);
+    j2a = Math.acos(c2);                                  // elbow always the same way
+    j1a = Math.atan2(dw, du) - Math.atan2(L2*Math.sin(j2a), L1 + L2*Math.cos(j2a));
+    j1g.rotation.y = j1a;
+    j2g.rotation.y = j2a;
+
+    // the spline slides so its tip sits at the grip point
+    const headY = ARM_Y + 0.16;
+    const tipY = P.y + 0.3;                               // flange top
+    const centre = tipY + SPLINE_L/2;
+    spline.position.set(L2, centre - ARM_Y, 0);
+    splineNut.position.set(L2, tipY + 0.07 - ARM_Y, 0);
+    tcp.position.copy(P);
+    tcp.rotation.y = j1a + j2a;                           // J4 follows the arm
+
+    // conduit: a bezier from the column cap to the head top
+    cA.set(BX, ARM_Y + 0.22, BZ);
+    cC.set(BX + Math.cos(j1a)*L1 + Math.cos(j1a + j2a)*L2,
+           headY + 0.46,
+           BZ - Math.sin(j1a)*L1 - Math.sin(j1a + j2a)*L2);
+    cB.set((cA.x + cC.x)/2, Math.max(cA.y, cC.y) + 0.78, (cA.z + cC.z)/2);
+    let k = 0;
+    for (let i=0;i<CSEG;i++){
+      const t0 = i/CSEG, t1 = (i+1)/CSEG;
+      bez(cP, cA, cB, cC, t0); bez(cQ, cA, cB, cC, t1);
+      aim(conduit[k++], cP, cQ);
+      if (i % 2 === 0){ const r = conduit[k++]; r.position.copy(cP); r.quaternion.copy(conduit[k-2].quaternion); }
+    }
+  }
+  function bez(out, a, b, c, t){
+    const m = 1-t;
+    out.set(m*m*a.x + 2*m*t*b.x + t*t*c.x,
+            m*m*a.y + 2*m*t*b.y + t*t*c.y,
+            m*m*a.z + 2*m*t*b.z + t*t*c.z);
   }
 
   /* ---------------- crates, taller, inside the arm's reach ---------------- */
@@ -2158,11 +2314,36 @@ function buildScara(v){
     post.position.set(px, (GH+0.1)/2, pz); post.castShadow = true; s.add(post);
   });
 
-  /* ---------------- top camera over the pick zone ---------------- */
-  const tcBox = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.26,0.34), M.paint(0x1d212a,0.4));
-  tcBox.position.set(DX - 0.9, DBASE - 0.05, DZ - 1.0); tcBox.castShadow = true; s.add(tcBox);
-  const tcLens = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,0.12,14), M.metal(0x0a0c11,0.1));
-  tcLens.position.set(DX - 0.9, DBASE - 0.22, DZ - 1.0); s.add(tcLens);
+  /* the neighbouring cells are fenced the same way */
+  function fencedCell(x0, x1, z0, z1, h){
+    guardPanel(x1-x0, h, (x0+x1)/2, h/2, z0, 0, Math.round((x1-x0)*1.9));
+    guardPanel(z1-z0, h, x0, h/2, (z0+z1)/2, Math.PI/2, Math.round((z1-z0)*1.9));
+    guardPanel(z1-z0, h, x1, h/2, (z0+z1)/2, Math.PI/2, Math.round((z1-z0)*1.9));
+    [[x0,z0],[x1,z0],[x0,z1],[x1,z1]].forEach(([px,pz])=>{
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, h+0.1, 0.1), M.paint(0xe3b312, 0.5));
+      post.position.set(px, (h+0.1)/2, pz); post.castShadow = true; s.add(post);
+    });
+    hazardStrip((x0+x1)/2, z1 + 0.25, x1-x0, 0.3, Math.round((x1-x0)*2));
+  }
+  const PAL_CELL = {x0:-13.4, x1:-8.2, z0:-3.0, z1:2.9};
+  const WLD_CELL = {x0: 7.4, x1: 12.6, z0:-3.0, z1:2.9};
+  fencedCell(PAL_CELL.x0, PAL_CELL.x1, PAL_CELL.z0, PAL_CELL.z1, 2.5);
+  fencedCell(WLD_CELL.x0, WLD_CELL.x1, WLD_CELL.z0, WLD_CELL.z1, 2.5);
+
+  /* ---------------- top camera, on a boom over the pick zone ---------------- */
+  const CAM_X = 0.35, CAM_Y = 3.05, CAM_Z = -0.15;
+  const camPost = new THREE.Mesh(new THREE.BoxGeometry(0.11, CAM_Y+0.35, 0.11), steelM);
+  camPost.position.set(-1.7, (CAM_Y+0.35)/2, -1.5); camPost.castShadow = true; s.add(camPost);
+  const camBoom = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.09, 0.09), steelM);
+  camBoom.position.set(-0.62, CAM_Y+0.3, -1.5); camBoom.castShadow = true; s.add(camBoom);
+  const camArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.45), steelM);
+  camArm.position.set(CAM_X, CAM_Y+0.3, -0.85); s.add(camArm);
+  const tcBox = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.24,0.3), M.paint(0x1d212a,0.4));
+  tcBox.position.set(CAM_X, CAM_Y, CAM_Z); tcBox.castShadow = true; s.add(tcBox);
+  const tcLens = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,0.12,14), M.metal(0x0a0c11,0.1));
+  tcLens.position.set(CAM_X, CAM_Y-0.17, CAM_Z); s.add(tcLens);
+  const tcRing = new THREE.Mesh(new THREE.TorusGeometry(0.17,0.022,8,20), M.glow(0xeaf4ff, 1.3));
+  tcRing.rotation.x = Math.PI/2; tcRing.position.set(CAM_X, CAM_Y-0.2, CAM_Z); s.add(tcRing);
 
   /* ---------------- live feeds for the operator monitor ---------------- */
   const FW = 224, FH = 126, feeds = [];
@@ -2173,13 +2354,13 @@ function buildScara(v){
     const f = {rt, cam, label}; feeds.push(f); return f;
   }
   const feedTop = makeFeed('top'), feedWrist = makeFeed('wrist');
-  feedTop.cam.position.set(DX - 0.9, DBASE - 0.3, DZ - 1.0);
+  feedTop.cam.position.set(CAM_X, CAM_Y - 0.22, CAM_Z);
   feedTop.cam.up.set(0,0,-1);
-  feedTop.cam.lookAt(DX - 0.4, BY + 0.2, DZ - 0.2);
-  feedWrist.cam.rotation.set(-1.15, 0, 0); wmount.add(feedWrist.cam);
+  feedTop.cam.lookAt(CAM_X, BY + 0.2, CAM_Z + 0.02);
+  feedWrist.cam.rotation.set(-1.0, 0, 0); wmount.add(feedWrist.cam);
 
   /* ---------------- operator desk, outside the cell ---------------- */
-  const desk = new THREE.Group(); desk.position.set(7.5, 0, 3.1); desk.rotation.y = -0.52; s.add(desk);
+  const desk = new THREE.Group(); desk.position.set(-5.3, 0, 4.5); s.add(desk);
   const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.5,0.07,1.05), M.plastic(0x8d6a45, 0.7));
   dtop.position.y = 0.78; dtop.castShadow = true; dtop.receiveShadow = true; desk.add(dtop);
   [[-1.15,-0.44],[1.15,-0.44],[-1.15,0.44],[1.15,0.44]].forEach(([lx,lz])=>{
@@ -2223,7 +2404,7 @@ function buildScara(v){
   keys.rotation.x = -Math.PI/2; keys.position.set(-0.25, 0.828, 0.14); desk.add(keys);
   const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.04,10,8), M.plastic(0x2b2f37,0.5));
   mouse.scale.set(0.78,0.42,1.15); mouse.position.set(0.14, 0.818, 0.15); mouse.castShadow = true; desk.add(mouse);
-  const chair = new THREE.Group(); chair.position.set(6.8, 0, 4.4); s.add(chair);
+  const chair = new THREE.Group(); chair.position.set(-5.3, 0, 5.7); s.add(chair);
   const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.24,0.09,14), M.plastic(0x2e3440,0.6));
   seat.position.y = 0.5; seat.castShadow = true; chair.add(seat);
   const backr = new THREE.Mesh(new THREE.BoxGeometry(0.44,0.44,0.07), M.plastic(0x2e3440,0.6));
@@ -2231,12 +2412,35 @@ function buildScara(v){
   const cpost = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.46,10), M.metal(0x6b7383,0.35));
   cpost.position.y = 0.23; chair.add(cpost);
 
-  /* ---------------- neighbouring cells ---------------- */
-  // palletising: a six-axis arm stacking cartons onto a pallet
-  const pal = sixAxis(0xe8731c); pal.group.position.set(-9.9, 0, -1.3);
-  pal.group.rotation.y = 0.5; s.add(pal.group);
+  /* ---------------- neighbouring cells ----------------
+     Both arms are driven by the same two-link solve as the main cell, so the
+     torch actually sits on the seam and the gripper actually sits on the box. */
+  const SH_Y = 0.72, UPL = 1.18, FRL = 0.96, TOOL_DROP = 0.64;
+  const _ik = new THREE.Vector3();
+  function driveSixAxis(api, wx, wy, wz){
+    _ik.set(wx, wy + TOOL_DROP, wz);
+    api.group.worldToLocal(_ik);
+    const hr = Math.hypot(_ik.x, _ik.z), ty = _ik.y - SH_Y;
+    const k = ik2(UPL, FRL, hr, ty);
+    const t1 = Math.PI/2 - k.a, t2 = -k.b;
+    api.swivel.rotation.y   = Math.atan2(_ik.x, _ik.z);
+    api.shoulder.rotation.x = t1;
+    api.elbow.rotation.x    = t2;
+    api.wrist.rotation.x    = Math.PI - (t1 + t2);
+  }
+
+  // --- palletising: cartons off an infeed line onto a pallet ---
+  const pal = sixAxis(0xe8731c); pal.group.position.set(-10.9, 0, -1.4);
+  pal.group.rotation.y = 0.35; s.add(pal.group);
+  const padL = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.34,0.1), M.metal(0xaeb6c4,0.3));
+  padL.position.set(-0.14, 0.17, 0); pal.tool.add(padL);
+  const padR = padL.clone ? null : null;
+  const padB = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.34,0.1), M.metal(0xaeb6c4,0.3));
+  padB.position.set(0.14, 0.17, 0); pal.tool.add(padB);
+
   const cartonM = M.plastic(0xb0804e, 0.82);
-  const palletG = new THREE.Group(); palletG.position.set(-8.9, 0, 0.9); s.add(palletG);
+  const PAL_X = -9.5, PAL_Z = 0.9;
+  const palletG = new THREE.Group(); palletG.position.set(PAL_X, 0, PAL_Z); s.add(palletG);
   for (let k=0;k<4;k++){
     const pl = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.06,0.2), M.plastic(0x8a6a44,0.85));
     pl.position.set(0, 0.12, -0.6 + k*0.4); palletG.add(pl);
@@ -2245,46 +2449,63 @@ function buildScara(v){
     const br = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.1,0.12), M.plastic(0x7a5c3a,0.85));
     br.position.set(0, 0.05, bz); palletG.add(br);
   });
-  const stackBoxes = [];
+  const BW = 0.62, BH = 0.4, BD = 0.52;
+  const slots = [];
   for (let layer=0; layer<3; layer++) for (let i=0;i<4;i++){
     const bx = (i%2 ? 0.34 : -0.34), bz = (i<2 ? -0.3 : 0.3);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.4,0.52), cartonM);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(BW,BH,BD), cartonM);
     box.position.set(bx, 0.35 + layer*0.42, bz);
-    box.visible = layer < 2 || i < 2;
-    box.castShadow = true; palletG.add(box); stackBoxes.push(box);
+    box.visible = false; box.castShadow = true; palletG.add(box);
+    slots.push({mesh:box, x:PAL_X+bx, y:0.35+layer*0.42, z:PAL_Z+bz});
   }
-  const feedConv = conveyor(3.4, 0.8, 0.8, 3);
-  feedConv.group.position.set(-11.7, 0, 1.4); feedConv.group.rotation.y = 0.5; s.add(feedConv.group);
-  const flyBox = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.4,0.52), cartonM);
+  const feedConv = conveyor(3.6, 0.8, 0.92, 3);
+  feedConv.group.position.set(-12.6, 0, 0.9); feedConv.group.rotation.y = Math.PI/2; s.add(feedConv.group);
+  const PICK = {x:-12.6, y:1.22, z:0.2};
+  const flyBox = new THREE.Mesh(new THREE.BoxGeometry(BW,BH,BD), cartonM);
   flyBox.castShadow = true; s.add(flyBox);
+  // a couple of cartons queued on the infeed so the line looks fed
+  for (let i=0;i<3;i++){
+    const q = new THREE.Mesh(new THREE.BoxGeometry(BW,BH,BD), cartonM);
+    q.position.set(-12.6, 1.21, 1.15 + i*0.68); q.castShadow = true; s.add(q);
+  }
 
-  // welding: a six-axis arm running a seam, with an arc and sparks
-  const weld = sixAxis(0x2f6fd0); weld.group.position.set(9.3, 0, -1.5);
-  weld.group.rotation.y = -0.6; s.add(weld.group);
-  const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.055,0.4,10), M.metal(0x9aa3b4,0.3));
-  torch.position.y = 0.2; torch.rotation.x = 0.4; weld.tool.add(torch);
-  const jigT = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.1,1.1), M.metal(0x6b7383,0.4));
-  jigT.position.set(10.2, 0.86, 0.4); jigT.castShadow = true; s.add(jigT);
-  [[-0.78,-0.42],[0.78,-0.42],[-0.78,0.42],[0.78,0.42]].forEach(([lx,lz])=>{
+  // --- welding: a torch running a seam on a part in a jig ---
+  const weld = sixAxis(0x2f6fd0); weld.group.position.set(9.9, 0, -0.75);
+  weld.group.rotation.y = -0.25; s.add(weld.group);
+  const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.055,0.4,10), M.metal(0x9aa3b4,0.3));
+  torch.position.y = 0.2; weld.tool.add(torch);
+  const torchTip = new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.026,0.07,8), M.metal(0xc8905a,0.3));
+  torchTip.position.y = 0.42; weld.tool.add(torchTip);
+  const jigT = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.1,1.15), M.metal(0x6b7383,0.4));
+  jigT.position.set(10.3, 0.86, 0.75); jigT.castShadow = true; s.add(jigT);
+  [[-0.82,-0.44],[0.82,-0.44],[-0.82,0.44],[0.82,0.44]].forEach(([lx,lz])=>{
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.82,0.1), M.metal(0x4f5664,0.45));
-    leg.position.set(10.2+lx, 0.41, 0.4+lz); s.add(leg);
+    leg.position.set(10.3+lx, 0.41, 0.75+lz); s.add(leg);
   });
-  const part = new THREE.Mesh(new THREE.BoxGeometry(1.3,0.16,0.5), M.metal(0x8992a3,0.42));
-  part.position.set(10.2, 0.99, 0.4); part.castShadow = true; s.add(part);
-  const arc = new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8),
+  const part = new THREE.Mesh(new THREE.BoxGeometry(1.4,0.17,0.56), M.metal(0x8992a3,0.42));
+  part.position.set(10.3, 1.0, 0.75); part.castShadow = true; s.add(part);
+  // the two clamps that hold it down
+  [[-0.58],[0.58]].forEach(([cx])=>{
+    const cl = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.3,0.14), M.paint(0xd6a21e,0.45));
+    cl.position.set(10.3+cx, 1.19, 0.52); s.add(cl);
+  });
+  const SEAM_Y = 1.09, SEAM_Z = 0.62, SEAM_X0 = 9.72, SEAM_X1 = 10.88;
+  const bead = new THREE.Mesh(new THREE.BoxGeometry(1, 0.035, 0.07), M.metal(0x6d6050, 0.5));
+  bead.position.set(SEAM_X0, SEAM_Y, SEAM_Z); s.add(bead);
+  const arc = new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),
     new THREE.MeshBasicMaterial({color:0xcfe4ff, transparent:true, opacity:0}));
   s.add(arc);
-  const arcLight = new THREE.PointLight(0x9fc6ff, 0, 7, 2); s.add(arcLight);
-  const SPK = 26, spkPos = new Float32Array(SPK*3), spkLife = [];
+  const arcLight = new THREE.PointLight(0x9fc6ff, 0, 6, 2); s.add(arcLight);
+  const SPK = 24, spkPos = new Float32Array(SPK*3), spkLife = [];
   for (let i=0;i<SPK;i++) spkLife.push(Math.random());
   const spkGeo = new THREE.BufferGeometry();
   spkGeo.setAttribute('position', new THREE.BufferAttribute(spkPos,3));
   const sparks = new THREE.Points(spkGeo, new THREE.PointsMaterial({map:dotTexture(),
-    color:0xffc46a, size:0.12, transparent:true, opacity:0.9, depthWrite:false}));
+    color:0xffc46a, size:0.1, transparent:true, opacity:0.9, depthWrite:false}));
   s.add(sparks);
-  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 2.4),
-    new THREE.MeshBasicMaterial({color:0x8a3a2a, transparent:true, opacity:0.3, side:THREE.DoubleSide}));
-  curtain.position.set(9.8, 1.2, -3.5); s.add(curtain);
+  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3),
+    new THREE.MeshBasicMaterial({color:0x8a3a2a, transparent:true, opacity:0.32, side:THREE.DoubleSide}));
+  curtain.position.set(10.0, 1.15, -2.85); s.add(curtain);
 
   /* ---------------- peppers ---------------- */
   const PEPPER_MAT = {};
@@ -2296,18 +2517,19 @@ function buildScara(v){
     const m = pointedPepper(cls.col);
     m.children[0].material = PEPPER_MAT[cls.name];
     m.visible = false; s.add(m);
-    items.push({mesh:m, cls, x:-99, y:BY+0.22, z:0, vx:0, vy:0, vz:0, r:0.22,
-                yaw:rnd(-0.3,0.3), spin:rnd(0,6), still:0, asleep:false,
+    items.push({mesh:m, cls, x:-99, y:BY+0.22, z:0, vx:0, vy:0, vz:0, r:0.125,
+                yaw:rnd(-0.3,0.3), roll:rnd(-0.3,0.3), spin:rnd(0,6), still:0, asleep:false,
                 state:'idle', seen:false, label:null, host:null, shrink:0});
   }
-  for (let i=0;i<8;i++){
-    const colI = i % 4, row = (i/4)|0;
+  for (let i=0;i<15;i++){
+    const colI = i % 5, row = (i/5)|0;
     const cls = CLASSES[i % CLASSES.length];
-    const px = -0.72 + colI*0.46;
+    const px = -0.76 + colI*0.38 + rnd(-0.05,0.05);
+    const pz = -0.42 + row*0.42 + rnd(-0.06,0.06);
     const pep = pointedPepper(cls.col);
-    pep.position.set(px, BY + 0.56 - Math.sin(-TILT)*px + 0.2, -0.3 + row*0.55);
-    pep.rotation.set(Math.PI/2, rnd(-0.4,0.4), rnd(-0.2,0.2));
-    pep.scale.setScalar(0.92); trayG.add(pep);
+    pep.position.set(px, BY + 0.62 - Math.sin(-TILT)*px, pz);
+    pep.rotation.set(rnd(-0.3,0.3), rnd(0,6.3), rnd(-0.12,0.12));
+    pep.scale.setScalar(rnd(0.9,1.08)); trayG.add(pep);
   }
 
   /* settle peppers in a crate the way the pomegranate line does */
@@ -2365,30 +2587,36 @@ function buildScara(v){
   if (rateEl) rateEl.addEventListener('input', ()=> rate = +rateEl.value/16);
 
   /* ---------------- pick and place ---------------- */
-  const TGT = new THREE.Vector3(DX, 1.9, DZ);
+  const HOVER = 1.95, GRAB = BY + 0.22, DROP = 1.2;
+  const TGT = new THREE.Vector3(BX + L1*0.6, HOVER, BZ + L2);
   let mode = 'wait', held = null, mt = 0, grip = 1, target = null;
-  const PICK_X = DX - 0.35;
+  const PICK_X = 0.55;
   v.__crates = crates;
-  v.layout = {delta:[DX,DZ], base:DBASE, reach:LU+LF, crates:CLASSES.map(c=>[c.x,CRATE_Z])};
+  v.__placed = 0;
+  v.layout = {scara:[BX,BZ], L1, L2, armY:ARM_Y, crates:CLASSES.map(c=>[c.x,CRATE_Z]),
+              pick:[PICK_X,0], grab:GRAB, drop:DROP};
 
-  let palT = 0, weldT = 0;
+  let palT = 0, weldT = 0, palSlot = 0;
 
   v.update = (t, dt)=>{
-    belt.tex.offset.x -= (rate*dt)/1.2;
-    feedConv.tex.offset.x -= dt*0.25;
+    belt.tex.offset.x -= (rate*1.25*dt)/1.2;
+    feedConv.tex.offset.x -= dt*0.2;
 
     /* spawn */
     spawnT += dt;
     if (spawnT > nextIn){
-      spawnT = 0; nextIn = rnd(1.5,2.3)/Math.max(0.35, rate/0.85);
-      const f = items.find(o=> o.state === 'idle');
+      spawnT = 0; nextIn = rnd(1.2,1.9)/Math.max(0.35, rate/0.85);
+      // never drop one on top of the last: the belt needs clear air between fruit
+      const tail = items.reduce((m,o)=> o.state === 'belt' && o.x < m ? o.x : m, 1e9);
+      if (tail < BELT_X0 + 0.55) { spawnT = nextIn * 0.6; }
+      const f = tail < BELT_X0 + 0.55 ? null : items.find(o=> o.state === 'idle');
       if (f){
         const cls = CLASSES[(Math.random()*3)|0];
         f.cls = cls;
         f.mesh.children[0].material = PEPPER_MAT[cls.name];
-        f.x = BELT_X0 - 0.3; f.z = rnd(-0.22,0.22); f.y = BY + 0.22;
+        f.x = BELT_X0 - 0.2; f.z = rnd(-0.34,0.34); f.y = BY + 0.15;
         f.vx = f.vy = f.vz = 0; f.still = 0; f.asleep = false;
-        f.yaw = rnd(-0.28,0.28); f.seen = false; f.state = 'belt';
+        f.yaw = rnd(-0.5,0.5); f.roll = rnd(-1,1); f.seen = false; f.state = 'belt';
         f.mesh.visible = true; f.mesh.scale.setScalar(1);
       }
     }
@@ -2396,20 +2624,20 @@ function buildScara(v){
     /* crates full → the batch goes out and a new one starts */
     let heldTotal = 0;
     for (const c of crates) heldTotal += c.held.length;
-    if (heldTotal >= 12) clearBatch();
+    if (heldTotal >= 18) clearBatch();
 
     /* parts on the belt */
     let flash = 0;
     for (const f of items){
       if (f.state === 'belt'){
-        f.x += rate*2*dt;
+        f.x += rate*1.25*dt;
         if (!f.seen && f.x > ARCH_X){ f.seen = true; flash = 1; }
         if (f.x > BELT_X1 - 0.5){ f.state = 'idle'; f.mesh.visible = false; }
         f.mesh.position.set(f.x, f.y, f.z);
-        f.mesh.rotation.set(Math.PI/2, f.yaw, 0);
+        f.mesh.rotation.set(0, f.yaw, f.roll*0.25);
       } else if (f.state === 'carried'){
-        f.mesh.position.set(P.x, P.y - 0.42, P.z);
-        f.mesh.rotation.set(Math.PI/2, f.yaw, 0);
+        f.mesh.position.set(P.x, P.y, P.z);
+        f.mesh.rotation.set(0, tcp.rotation.y + Math.PI/2, 0);
       } else if (f.state === 'retire'){
         f.shrink += dt;
         const k = Math.max(0, 1 - f.shrink/0.4);
@@ -2422,20 +2650,20 @@ function buildScara(v){
     /* the delta's cycle */
     mt += dt;
     if (mode === 'wait'){
-      TGT.set(DX, 1.9, DZ);
-      const cand = items.filter(o=> o.state==='belt' && o.seen && o.x < PICK_X - 0.05 && o.x > PICK_X - 1.6)
+      TGT.set(PICK_X - 0.5, HOVER, 0);
+      const cand = items.filter(o=> o.state==='belt' && o.seen && o.x < PICK_X - 0.05 && o.x > PICK_X - 3.0)
                         .sort((a,b)=> b.x - a.x)[0];
       if (cand){ held = cand; mode = 'track'; mt = 0; }
     } else if (mode === 'track'){
-      TGT.set(held.x + rate*2*0.22, BY + 0.62, held.z);
+      TGT.set(held.x + rate*1.25*0.26, GRAB + 0.34, held.z);
       if (Math.abs(P.x - held.x) < 0.3 && mt > 0.25){ mode='down'; mt=0; }
       if (held.state !== 'belt'){ mode='wait'; held=null; }
     } else if (mode === 'down'){
-      TGT.set(held.x + rate*2*0.1, BY + 0.32, held.z);
+      TGT.set(held.x + rate*1.25*0.12, GRAB, held.z);
       grip = 1;
-      if (mt > 0.3){ mode='grip'; mt=0; }
+      if (mt > 0.22){ mode='grip'; mt=0; }
     } else if (mode === 'grip'){
-      TGT.set(held.x, BY + 0.32, held.z);
+      TGT.set(held.x, GRAB, held.z);
       grip = 1 - Math.min(1, mt/0.18);
       if (mt > 0.2){
         held.state = 'carried';
@@ -2443,79 +2671,90 @@ function buildScara(v){
         mode = 'lift'; mt = 0;
       }
     } else if (mode === 'lift'){
-      TGT.set(P.x, 1.9, P.z); grip = 0;
-      if (mt > 0.3){ mode='move'; mt=0; }
+      TGT.set(P.x, HOVER, P.z); grip = 0;
+      if (mt > 0.18){ mode='move'; mt=0; }
     } else if (mode === 'move'){
-      TGT.set(target.x, 1.9, target.z); grip = 0;
-      if (P.distanceTo(TGT) < 0.2){ mode='place'; mt=0; }
+      TGT.set(target.x, HOVER, target.z); grip = 0;
+      if (P.distanceTo(TGT) < 0.28){ mode='place'; mt=0; }
     } else if (mode === 'place'){
-      TGT.set(target.x, 1.62, target.z); grip = 0;
-      if (mt > 0.35 && P.y < 1.82){ mode='release'; mt=0; }
+      TGT.set(target.x, DROP, target.z); grip = 0;
+      if (mt > 0.2 && P.y < DROP + 0.18){ mode='release'; mt=0; }
     } else if (mode === 'release'){
       grip = Math.min(1, mt/0.16);
       if (mt > 0.1 && held){
         held.state = 'crated'; held.host = target;
-        held.x = P.x; held.y = P.y - 0.42; held.z = P.z;
+        held.x = P.x; held.y = P.y; held.z = P.z;
         held.vy = -0.3; held.vx = rnd(-0.1,0.1); held.vz = rnd(-0.1,0.1);
         held.still = 0; held.asleep = false;
+        held.mesh.rotation.set(rnd(-0.25,0.25), rnd(0,6.3), rnd(-0.2,0.2));
         for (const o of target.held){ o.asleep = false; o.still = 0; }
-        target.held.push(held); target.n++;
-        if (target.held.length > 4) retire(target.held.shift());
+        target.held.push(held); target.n++; v.__placed++;
+        if (target.held.length > 7) retire(target.held.shift());
         held = null;
       }
-      if (mt > 0.3){ mode='wait'; mt=0; }
+      if (mt > 0.22){ mode='wait'; mt=0; }
     }
     // the tool eases toward its command, so nothing snaps
-    P.x = damp(P.x, TGT.x, 7, dt);
-    P.y = damp(P.y, TGT.y, 7, dt);
-    P.z = damp(P.z, TGT.z, 7, dt);
-    poseDelta();
+    P.x = damp(P.x, TGT.x, 10, dt);
+    P.y = damp(P.y, TGT.y, 11, dt);
+    P.z = damp(P.z, TGT.z, 10, dt);
+    poseArm();
     fingers.forEach(f=>{
-      f.m.position.x = damp(f.m.position.x, f.sg*lerp(0.055, 0.12, grip), 12, dt);
+      f.m.position.x = damp(f.m.position.x, f.sg*lerp(0.052, 0.115, grip), 12, dt);
     });
 
     for (const c of crates) if (c.held.length) settleCrate(c, dt);
 
-    /* palletiser next door: reach to the infeed, carry a carton to the stack */
-    palT = (palT + dt*0.34) % 1;
-    const pp = palT;
-    const swing = pp < 0.5 ? ease(pp*2) : 1 - ease((pp-0.5)*2);   // out to the stack and back
-    const dip   = Math.sin(pp*Math.PI*4) * 0.5 + 0.5;             // down, up, down, up
-    pal.swivel.rotation.y   = lerp(-0.62, 0.58, swing);
-    pal.shoulder.rotation.x = lerp(-0.52, -0.16, dip);
-    pal.elbow.rotation.x    = lerp(1.3, 0.78, dip);
-    pal.wrist.rotation.x    = -pal.shoulder.rotation.x - pal.elbow.rotation.x;
-    pal.tool.getWorldPosition(TMPV);
-    flyBox.position.copy(TMPV); flyBox.position.y -= 0.26;
-    flyBox.rotation.y = pal.swivel.rotation.y + 0.5;
-    flyBox.visible = pp > 0.12 && pp < 0.62;
-    stackBoxes.forEach((b,i)=>{ b.visible = i < 8 + Math.floor(pp*4); });
+    /* palletiser next door: a carton off the infeed, onto the next slot */
+    palT += dt*0.2;
+    if (palT >= 1){
+      palT -= 1;
+      palSlot++;
+      if (palSlot >= slots.length){ palSlot = 0; slots.forEach(sl=> sl.mesh.visible = false); }
+    }
+    {
+      const sl = slots[palSlot];
+      const carrying = palT < 0.5;
+      const u = carrying ? ease(palT/0.5) : ease((palT-0.5)/0.5);
+      const from = carrying ? PICK : sl, to = carrying ? sl : PICK;
+      const lift = Math.sin(u*Math.PI) * 0.9;
+      const tx = lerp(from.x, to.x, u),
+            tz = lerp(from.z, to.z, u),
+            ty = lerp(from.y, to.y, u) + lift + (carrying ? BH/2 : 0.1);
+      driveSixAxis(pal, tx, ty, tz);
+      flyBox.position.set(tx, ty - BH/2, tz);
+      flyBox.rotation.y = pal.swivel.rotation.y + pal.group.rotation.y;
+      flyBox.visible = carrying;
+      if (!carrying) sl.mesh.visible = true;
+      for (let i=0;i<palSlot;i++) slots[i].mesh.visible = true;
+    }
 
-    /* welder next door: run the torch along the seam, strike an arc */
-    weldT = (weldT + dt*0.5) % 1;
-    const wp = weldT, along = wp < 0.7 ? wp/0.7 : 1 - (wp-0.7)/0.3;
-    weld.swivel.rotation.y   = lerp(0.34, -0.3, along);
-    weld.shoulder.rotation.x = lerp(-0.62, -0.5, Math.abs(along-0.5)*2);
-    weld.elbow.rotation.x    = lerp(1.5, 1.32, Math.abs(along-0.5)*2);
-    weld.wrist.rotation.x    = -weld.shoulder.rotation.x - weld.elbow.rotation.x + 0.5;
-    weld.tool.getWorldPosition(TMPV);
-    const striking = wp < 0.7;
-    arc.position.copy(TMPV); arc.position.y -= 0.42;
-    const flick = striking ? 0.55 + Math.random()*0.45 : 0;
+    /* welder next door: the torch tracks the seam and lays a bead behind it */
+    weldT = (weldT + dt*0.26) % 1;
+    const running = weldT < 0.72;
+    const along = running ? weldT/0.72 : 1 - (weldT-0.72)/0.28;
+    const seamX = lerp(SEAM_X0, SEAM_X1, along);
+    driveSixAxis(weld, seamX, SEAM_Y + (running ? 0.012 : 0.22), SEAM_Z);
+    const grown = running ? Math.max(0.02, seamX - SEAM_X0) : 0.02;
+    bead.scale.x = grown;
+    bead.position.x = SEAM_X0 + grown/2;
+    bead.visible = running;
+    arc.position.set(seamX, SEAM_Y + 0.02, SEAM_Z);
+    const flick = running ? 0.55 + Math.random()*0.45 : 0;
     arc.material.opacity = flick;
-    arc.scale.setScalar(0.7 + Math.random()*0.7);
-    arcLight.position.copy(arc.position); arcLight.intensity = flick*5;
+    arc.scale.setScalar(0.7 + Math.random()*0.8);
+    arcLight.position.copy(arc.position); arcLight.intensity = flick*4.5;
     const sp = spkGeo.attributes.position.array;
     for (let i=0;i<SPK;i++){
-      spkLife[i] += dt*(1.4 + (i%5)*0.2);
+      spkLife[i] += dt*(1.5 + (i%5)*0.22);
       if (spkLife[i] > 1) spkLife[i] -= 1;
       const L = spkLife[i];
-      sp[i*3]   = arc.position.x + Math.sin(i*2.1)*L*0.9;
-      sp[i*3+1] = arc.position.y + L*0.8 - L*L*1.3;
-      sp[i*3+2] = arc.position.z + Math.cos(i*1.7)*L*0.9;
+      sp[i*3]   = arc.position.x + Math.sin(i*2.1)*L*0.85;
+      sp[i*3+1] = arc.position.y + L*0.75 - L*L*1.25;
+      sp[i*3+2] = arc.position.z + Math.cos(i*1.7)*L*0.85;
     }
     spkGeo.attributes.position.needsUpdate = true;
-    sparks.material.opacity = striking ? 0.9 : 0;
+    sparks.material.opacity = running ? 0.9 : 0;
 
     if (elCounts) elCounts.textContent = crates.map(c=> c.name + ' ' + c.n).join(' · ');
     if (elState) elState.textContent =
@@ -2527,7 +2766,7 @@ function buildScara(v){
 
   /* The shadow pass redraws every caster, so only the cell's own silhouette
      casts: the neighbouring machines, the desk and the fruit read fine lit. */
-  [pal.group, palletG, feedConv.group, weld.group, jigT, part, desk, chair, trayG]
+  [pal.group, palletG, feedConv.group, weld.group, desk, chair, trayG]
     .forEach(g=> g.traverse(o=>{ if (o.isMesh) o.castShadow = false; }));
   for (const f of items) f.mesh.traverse(o=>{ if (o.isMesh) o.castShadow = false; });
   jigT.castShadow = part.castShadow = true;
@@ -2961,7 +3200,7 @@ function buildPomo(v){
   v.__crates = CRATES;
   v.update = (t, dt)=>{
     startT += dt;
-    belt.tex.offset.x -= (rate*2*dt)/1.2;
+    belt.tex.offset.x -= (rate*1.25*dt)/1.2;
 
     // once the crates are full the batch goes off to packing and a new one starts
     let heldNow = 0;
@@ -3028,8 +3267,8 @@ function buildPomo(v){
         continue;
       }
       if (f.state === 'belt'){
-        f.x += rate*2*dt;
-        f.mesh.rotation.z -= rate*2*dt/0.27;
+        f.x += rate*1.25*dt;
+        f.mesh.rotation.z -= rate*1.25*dt/0.27;
         // inspected inside the tunnel: most fruit is sound and goes on to the sizer
         if (!f.inspected && f.x > TUNNEL_X){
           f.inspected = true; graded++; flashing = true;
