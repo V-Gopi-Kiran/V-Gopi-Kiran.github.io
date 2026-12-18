@@ -2199,9 +2199,11 @@ function factoryHall(s){
 
   /* traffic: a forklift with a load, an AGV, and people on the floor */
   const fk = forklift();
-  fk.group.position.set(-10.4, 0, -6.6); fk.group.rotation.y = 1.15; fk.group.scale.setScalar(1.2); g.add(fk.group);
-  const load = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.0), M.plastic(0xc9a877, 0.8));
-  load.position.set(1.1, 0.82, 0); fk.forks.add(load);
+  fk.group.position.set(-2.4, 0, 9.4); fk.group.rotation.y = -1.5; fk.group.scale.setScalar(1.15); g.add(fk.group);
+  const loadPal = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 1.1), M.plastic(0x8c6736, 0.85));
+  loadPal.position.set(1.1, 0.12, 0); fk.forks.add(loadPal);
+  const load = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.0), M.plastic(0xa88052, 0.82));
+  load.position.set(1.1, 0.6, 0); fk.forks.add(load);
   api.fork = fk;
 
   const agv = new THREE.Group(); g.add(agv);
@@ -2224,6 +2226,14 @@ function factoryHall(s){
                   [-17.6, -4.4, 0xe8a317, 2.3], [13.0, -7.6, 0x4fb36b, 1.4]];
   people.forEach(([px,pz,vest,ry])=>{
     const op = operator(vest); op.position.set(px, 0, pz); op.rotation.y = ry; g.add(op);
+  });
+
+  // parked in the front aisle
+  [[-8.6, 8.2, 0x2a5f86], [12.4, 7.4, 0x8c6736]].forEach(([px,pz,c])=>{
+    const pp = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.16, 1.1), M.plastic(0x8c6736, 0.85));
+    pp.position.set(px, 0.08, pz); pp.rotation.y = 0.3; g.add(pp);
+    const pb = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 0.98), M.plastic(c, 0.7));
+    pb.position.set(px, 0.58, pz); pb.rotation.y = 0.3; g.add(pb);
   });
 
   /* floor detail: traffic lanes, bollards, a fire point */
