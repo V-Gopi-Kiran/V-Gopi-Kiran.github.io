@@ -3386,7 +3386,7 @@ function buildPomo(v){
   });
 
   /* ---- yard clutter: empties waiting to be filled ---- */
-  [[-6.2, 5.4, 0.4], [-5.4, 5.9, -0.25], [8.8, 3.2, 1.1]].forEach(([sx, sz, ry], i)=>{
+  [[-6.2, 5.4, 0.4], [-4.9, 7.05, -0.25], [8.8, 3.2, 1.1]].forEach(([sx, sz, ry], i)=>{
     const stack = new THREE.Group();
     stack.position.set(sx, 0, sz); stack.rotation.y = ry; s.add(stack);
     for (let k=0;k<2+(i%2);k++){

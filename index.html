@@ -161,8 +161,8 @@ a{color:inherit}
 .chapter .wrap{display:grid;grid-template-columns:1.62fr 1fr;gap:34px;align-items:stretch}
 .chapter:nth-of-type(even) .wrap{grid-template-columns:1fr 1.62fr}
 .chapter:nth-of-type(even) .stage{order:2}
-.stage{position:relative;height:min(80vh,760px);border-radius:26px;overflow:hidden;background:rgba(255,255,255,.012)}
-.stage .mask{position:absolute;inset:0;border-radius:26px;pointer-events:none;box-shadow:0 0 0 600px var(--page),inset 0 0 0 1px rgba(160,190,240,.14)}
+.stage{position:relative;height:min(80vh,760px);border-radius:26px;background:rgba(255,255,255,.012)}
+.stage .mask{position:absolute;inset:0;border-radius:26px;pointer-events:none;clip-path:inset(0);box-shadow:0 0 0 600px var(--page),inset 0 0 0 1px rgba(160,190,240,.14)}
 .stage .grab{position:absolute;inset:0;cursor:grab;touch-action:pan-y}
 .stage .grab:active{cursor:grabbing}
 /* HUD */
@@ -532,7 +532,7 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=68"></script>
-<script src="scenes.js?v=68"></script>
+<script src="engine.js?v=69"></script>
+<script src="scenes.js?v=69"></script>
 </body>
 </html>
