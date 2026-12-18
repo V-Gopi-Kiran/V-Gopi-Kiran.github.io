@@ -2086,7 +2086,7 @@ function buildScara(v){
   s.fog = new THREE.Fog(0x222a36, 34, 72);
   studio(s, {keyPos:[7,12,8], keyColor:0xfff2de, keyI:1.45, sky:0x9fb8dd, ground:0x343841,
              hemi:0.5, fillColor:0x8fa9cf, fillI:0.34, shadowSize:16, shadowFar:52});
-  v.target.set(-0.3,1.9,-0.7); v.dist = 23.8; v.az = 0.40; v.elev = 0.295; v.swing = 0.32;
+  v.target.set(-0.9,2.25,-1.2); v.dist = 23.6; v.az = 0.33; v.elev = 0.25; v.swing = 0.32;
 
   /* ---------------- shop floor ---------------- */
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(90,90),
@@ -2303,17 +2303,17 @@ function buildScara(v){
   /* ---------------- crates, taller, inside the arm's reach ---------------- */
   const CRATE_Z = 1.55;
   const CLASSES = [
-    {name:'RED', col:0xd2342a, x:-0.05},
+    {name:'RED', col:0xd2342a, x:-0.38},
     {name:'YEL', col:0xe9b429, x: 1.00},
-    {name:'GRN', col:0x5aa63c, x: 2.05}
+    {name:'GRN', col:0x5aa63c, x: 2.38}
   ];
   const crates = CLASSES.map(c=>{
     const g = new THREE.Group(); g.position.set(c.x, 0, CRATE_Z); s.add(g);
-    g.add(woodenCrate(c.col, 1.0, 0.8, 0.98));
+    g.add(woodenCrate(c.col, 1.3, 0.8, 1.2));
     const lab = labelSprite(c.name, '#' + c.col.toString(16).padStart(6,'0'), 0.3);
     lab.position.set(0, 1.3, 0); g.add(lab);
     return {...c, z:CRATE_Z, group:g, n:0, held:[],
-            cx:c.x, cz:CRATE_Z, hw:0.36, hd:0.35, cy:0.1};
+            cx:c.x, cz:CRATE_Z, hw:0.27, hd:0.4, cy:0.1};
   });
 
   /* ---------------- cell guarding on three sides ---------------- */
@@ -2596,9 +2596,9 @@ function buildScara(v){
         }
       }
       for (const f of H){
-        const hw = Math.max(0.02, st.hw - f.r*0.55), hd = Math.max(0.02, st.hd - f.r*0.55);
-        f.x = clamp(f.x, st.cx-hw, st.cx+hw);
-        f.z = clamp(f.z, st.cz-hd, st.cz+hd);
+        // a pepper lies along x, so x is bounded by its half length and z by its girth
+        f.x = clamp(f.x, st.cx-st.hw, st.cx+st.hw);
+        f.z = clamp(f.z, st.cz-st.hd, st.cz+st.hd);
         if (f.y < st.cy + f.r) f.y = st.cy + f.r;
       }
     }
@@ -2725,7 +2725,9 @@ function buildScara(v){
         held.x = P.x; held.y = P.y; held.z = P.z;
         held.vy = -0.3; held.vx = rnd(-0.1,0.1); held.vz = rnd(-0.1,0.1);
         held.still = 0; held.asleep = false;
-        held.mesh.rotation.set(rnd(-0.25,0.25), rnd(0,6.3), rnd(-0.2,0.2));
+        held.mesh.rotation.set(rnd(-0.18,0.18),
+                               rnd(-0.26,0.26) + (Math.random()<0.5 ? 0 : Math.PI),
+                               rnd(-0.14,0.14));
         for (const o of target.held){ o.asleep = false; o.still = 0; }
         target.held.push(held); target.n++; v.__placed++;
         if (target.held.length > 6) retire(target.held.shift());
