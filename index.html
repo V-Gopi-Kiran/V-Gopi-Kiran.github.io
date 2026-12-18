@@ -71,8 +71,10 @@ a{color:inherit}
 <style>
 #hero{min-height:100vh;display:flex;align-items:center;padding:92px 0 34px;position:relative}
 #hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
-#hero h1{font-size:clamp(36px,6vw,74px);line-height:1.04;letter-spacing:-2.2px;margin:0;font-weight:700;opacity:0;animation:rise .9s .2s forwards}
+#hero h1{font-size:clamp(34px,5.2vw,66px);line-height:1.04;letter-spacing:-2.2px;margin:0;font-weight:700;opacity:0;animation:rise .9s .2s forwards}
 #hero h1 em{font-style:normal;color:var(--accent)}
+#hero .bio{max-width:620px;margin:26px 0 0;font-size:clamp(15px,1.55vw,17.5px);line-height:1.72;
+  color:var(--dim);opacity:0;animation:rise .9s .34s forwards;transform:translateY(22px)}
 /* a print taped to the page: slight tilt, soft shadow, two strips of tape */
 #hero .snap{justify-self:center;position:relative;width:min(100%,400px);
   opacity:0;animation:rise 1s .4s forwards;transform:translateY(22px) rotate(-2.2deg)}
@@ -89,14 +91,29 @@ a{color:inherit}
   #hero .wrap{grid-template-columns:1fr;gap:34px}
   #hero .snap{width:min(100%,320px);justify-self:start}
 }
-#hero .cue{position:absolute;bottom:34px;left:28px;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:10px}
+#hero .cue{position:absolute;bottom:34px;left:28px;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:12px}
 #hero .cue i{display:block;width:30px;height:1px;background:var(--faint);animation:slide 1.9s ease-in-out infinite}
+/* a mouse that slides left and right, so "drag" is obvious without reading it */
+.dragcue{position:relative;display:inline-block;width:46px;height:22px;flex:none}
+.dragcue b{position:absolute;top:2px;left:0;width:13px;height:19px;border:1.4px solid var(--dim);
+  border-radius:7px;animation:dragsweep 2.6s ease-in-out infinite}
+.dragcue b::after{content:'';position:absolute;top:3px;left:50%;width:1.4px;height:5px;
+  margin-left:-.7px;background:var(--dim);border-radius:1px}
+.dragcue s{position:absolute;top:10px;left:4px;right:4px;height:1px;background:
+  linear-gradient(90deg,transparent,rgba(169,183,212,.4),transparent);text-decoration:none}
+@keyframes dragsweep{0%,100%{transform:translateX(0)}50%{transform:translateX(33px)}}
 @keyframes rise{to{opacity:1;transform:none}}
 @keyframes slide{0%,100%{transform:scaleX(.4);transform-origin:left}50%{transform:scaleX(1);transform-origin:left}}
 #hero h1{transform:translateY(22px)}
 </style>
 <header id="hero"><div class="wrap">
-  <h1>Hi, Ik ben<br><em>Gopi Kiran</em></h1>
+  <div>
+    <h1>Hi, Ik ben<br><em>Gopi Kiran</em></h1>
+    <p class="bio">I am a Robotics engineer with 2 years of industry experience in autonomous driving for UGVs,
+      UAV autonomy, and VLA-based robotic arms. A curious and creative problem-solver who enjoys taking ideas
+      from simulation to real robots, leading to 6 publications and a patent, and now delving deeper into a
+      Robotics master's programme at the University of Twente with impactful projects.</p>
+  </div>
   <div class="snap">
     <i class="tl"></i>
     <figure>
@@ -105,7 +122,7 @@ a{color:inherit}
     </figure>
     <i class="br"></i>
   </div>
-  <div class="cue"><i></i> Scroll · drag any scene to look around</div>
+  <div class="cue"><i></i> Scroll <span class="dragcue"><s></s><b></b></span> drag any scene to look around</div>
 </div></header>
 
 <!-- ============================ CHAPTERS ============================ -->
@@ -485,7 +502,7 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=43"></script>
-<script src="scenes.js?v=43"></script>
+<script src="engine.js?v=44"></script>
+<script src="scenes.js?v=44"></script>
 </body>
 </html>
