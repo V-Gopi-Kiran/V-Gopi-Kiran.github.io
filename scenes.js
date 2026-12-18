@@ -220,21 +220,26 @@ function daySkyDome(){
 function labFloorTexture(){
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#9fa8b3'; g.fillRect(0,0,512,512);
-  for (let i=0;i<9000;i++){
-    const t = Math.random();
-    g.fillStyle = t < 0.38 ? 'rgba(116,126,140,0.5)'
-                : t < 0.72 ? 'rgba(186,194,204,0.42)'
-                           : 'rgba(158,142,122,0.3)';
-    g.beginPath(); g.arc(Math.random()*512, Math.random()*512, 0.6 + Math.random()*1.9, 0, 7); g.fill();
+  // poured epoxy, the dark satin kind a robotics lab actually has: seamless,
+  // finely speckled, with a soft mottle where the resin pooled
+  g.fillStyle = '#3f4652'; g.fillRect(0,0,512,512);
+  for (let i=0;i<26;i++){
+    const r = 60 + Math.random()*110;
+    const grd = g.createRadialGradient(Math.random()*512, Math.random()*512, 0,
+                                       Math.random()*512, Math.random()*512, r);
+    grd.addColorStop(0, Math.random() < 0.5 ? 'rgba(80,90,104,0.16)' : 'rgba(44,49,58,0.18)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(0,0,512,512);
   }
-  g.strokeStyle = 'rgba(92,100,112,0.55)'; g.lineWidth = 2.5;
-  for (let i=0;i<=2;i++){
-    g.beginPath(); g.moveTo(i*256,0); g.lineTo(i*256,512); g.stroke();
-    g.beginPath(); g.moveTo(0,i*256); g.lineTo(512,i*256); g.stroke();
+  for (let i=0;i<11000;i++){
+    const t = Math.random();
+    g.fillStyle = t < 0.40 ? 'rgba(28,32,39,0.45)'
+                : t < 0.78 ? 'rgba(104,114,129,0.3)'
+                           : 'rgba(132,124,108,0.16)';
+    g.beginPath(); g.arc(Math.random()*512, Math.random()*512, 0.5 + Math.random()*1.5, 0, 7); g.fill();
   }
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7,7);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5,5);
   if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
   return t;
 }
@@ -1186,8 +1191,8 @@ function buildFold(v){
     l.position.set(x,(TY-0.08)/2,z); s.add(l);
   });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(16,16),
-    new THREE.MeshStandardMaterial({map: labFloorTexture(), roughness:0.62, metalness:0.02,
-                                    envMap:ENVMAP, envMapIntensity:0.22}));
+    new THREE.MeshStandardMaterial({map: labFloorTexture(), roughness:0.38, metalness:0.06,
+                                    envMap:ENVMAP, envMapIntensity:0.45}));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor);
   [[0, 2.36, 4.8, 0.06], [-2.4, 0, 0.06, 4.8], [2.4, 0, 0.06, 4.8]].forEach(([bx,bz,bw,bd])=>{
     const st = new THREE.Mesh(new THREE.PlaneGeometry(bw,bd), M.matte(0xd8b23a));
