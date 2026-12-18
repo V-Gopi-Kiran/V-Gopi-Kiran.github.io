@@ -2045,7 +2045,7 @@ function factoryHall(s){
     const lintel = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.3, 0.3), amber);
     lintel.position.set(dx, 5.75, -37.8); g.add(lintel);
     if (i !== 1){
-      const glowPanel = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 5.6), M.glow(0x6f7f96, 0.35));
+      const glowPanel = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 5.6), M.glow(0x8c7f68, 0.4));
       glowPanel.position.set(dx, 2.8, -37.86); g.add(glowPanel);
     }
   });
@@ -2055,7 +2055,7 @@ function factoryHall(s){
   /* roof: trusses, light strips, a duct run and a cable tray */
   const BAYS = 9;
   const beam  = new THREE.InstancedMesh(BOX, steel, BAYS);
-  const strip = new THREE.InstancedMesh(BOX, M.glow(0xf2f7ff, 1.15), BAYS*2);
+  const strip = new THREE.InstancedMesh(BOX, M.glow(0xfff1dc, 1.2), BAYS*2);
   const col   = new THREE.InstancedMesh(BOX, pale, BAYS*2);
   for (let i=0;i<BAYS;i++){
     const z = -5 - i*3.7;
@@ -2199,7 +2199,7 @@ function factoryHall(s){
 
   /* traffic: a forklift with a load, an AGV, and people on the floor */
   const fk = forklift();
-  fk.group.position.set(-14.6, 0, 3.0); fk.group.rotation.y = -0.42; fk.group.scale.setScalar(1.2); g.add(fk.group);
+  fk.group.position.set(-10.4, 0, -6.6); fk.group.rotation.y = 1.15; fk.group.scale.setScalar(1.2); g.add(fk.group);
   const load = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.0), M.plastic(0xc9a877, 0.8));
   load.position.set(1.1, 0.82, 0); fk.forks.add(load);
   api.fork = fk;
@@ -2214,6 +2214,11 @@ function factoryHall(s){
   const agvGlow = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.05, 0.97), M.glow(0x5fd8ff, 1.0));
   agvGlow.position.y = 0.13; agv.add(agvGlow);
   agv.position.set(0, 0, 5.3); api.agv = agv;
+
+  const waitPal = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.16, 1.1), M.plastic(0x8c6736, 0.85));
+  waitPal.position.set(-7.6, 0.08, -7.4); waitPal.rotation.y = 0.2; g.add(waitPal);
+  const waitBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 0.98), M.plastic(0xa88052, 0.82));
+  waitBox.position.set(-7.6, 0.63, -7.4); waitBox.rotation.y = 0.2; g.add(waitBox);
 
   const people = [[-10.4, -6.6, 0xe8a317, 0.9], [5.4, -6.0, 0x4fb36b, -0.6],
                   [-17.6, -4.4, 0xe8a317, 2.3], [13.0, -7.6, 0x4fb36b, 1.4]];
