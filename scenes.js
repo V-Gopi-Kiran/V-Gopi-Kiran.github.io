@@ -2179,35 +2179,35 @@ function buildScara(v){
   feedWrist.cam.rotation.set(-1.15, 0, 0); wmount.add(feedWrist.cam);
 
   /* ---------------- operator desk, outside the cell ---------------- */
-  const desk = new THREE.Group(); desk.position.set(7.4, 0, 3.0); desk.rotation.y = -0.85; s.add(desk);
-  const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.3,0.07,1.0), M.plastic(0x8d6a45, 0.7));
+  const desk = new THREE.Group(); desk.position.set(7.5, 0, 3.1); desk.rotation.y = -0.52; s.add(desk);
+  const dtop = new THREE.Mesh(new THREE.BoxGeometry(2.5,0.07,1.05), M.plastic(0x8d6a45, 0.7));
   dtop.position.y = 0.78; dtop.castShadow = true; dtop.receiveShadow = true; desk.add(dtop);
-  [[-1.05,-0.42],[1.05,-0.42],[-1.05,0.42],[1.05,0.42]].forEach(([lx,lz])=>{
+  [[-1.15,-0.44],[1.15,-0.44],[-1.15,0.44],[1.15,0.44]].forEach(([lx,lz])=>{
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07,0.75,0.07), M.metal(0x4f5664,0.4));
     leg.position.set(lx, 0.375, lz); leg.castShadow = true; desk.add(leg);
   });
   const mStand = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.04,0.2), M.metal(0x3c424e,0.4));
   mStand.position.set(-0.25, 0.82, -0.3); desk.add(mStand);
-  const mPost = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.3,0.06), M.metal(0x3c424e,0.4));
-  mPost.position.set(-0.25, 0.97, -0.3); desk.add(mPost);
-  const MW = 1.18, MH = 0.7;
+  const mPost = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.34,0.06), M.metal(0x3c424e,0.4));
+  mPost.position.set(-0.25, 0.99, -0.3); desk.add(mPost);
+  const MW = 1.52, MH = 0.9;
   const mBez = new THREE.Mesh(new THREE.BoxGeometry(MW, MH, 0.04), M.plastic(0x15181e,0.45));
-  mBez.position.set(-0.25, 1.42, -0.3); mBez.castShadow = true; desk.add(mBez);
+  mBez.position.set(-0.25, 1.52, -0.3); mBez.castShadow = true; desk.add(mBez);
   const mGlass = new THREE.Mesh(new THREE.PlaneGeometry(MW-0.05, MH-0.05),
     new THREE.MeshBasicMaterial({color:0x0a0d12}));
-  mGlass.position.set(-0.25, 1.42, -0.276); desk.add(mGlass);
+  mGlass.position.set(-0.25, 1.52, -0.276); desk.add(mGlass);
   feeds.forEach((f,i)=>{
     const pw = (MW-0.1)/2 - 0.015, ph = pw*FH/FW;
     const px = -0.25 - (MW-0.1)/4 + i*(pw+0.02) + 0.008;
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph),
       new THREE.MeshBasicMaterial({map:f.rt.texture}));
-    scr.position.set(px, 1.52, -0.272); desk.add(scr);
+    scr.position.set(px, 1.64, -0.272); desk.add(scr);
     const cap = labelSprite(f.label, '#8fd2ff', 0.062);
-    cap.position.set(px, 1.52 + ph/2 + 0.04, -0.27); desk.add(cap);
+    cap.position.set(px, 1.64 + ph/2 + 0.05, -0.27); desk.add(cap);
   });
-  const stats = new THREE.Mesh(new THREE.PlaneGeometry(MW-0.1, 0.22),
+  const stats = new THREE.Mesh(new THREE.PlaneGeometry(MW-0.1, 0.26),
     new THREE.MeshBasicMaterial({map: deskScreenTexture()}));
-  stats.position.set(-0.25, 1.19, -0.272); desk.add(stats);
+  stats.position.set(-0.25, 1.25, -0.272); desk.add(stats);
   // laptop beside it
   const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.46,0.022,0.33), M.plastic(0x5e6673,0.45));
   lapBase.position.set(0.78, 0.8, 0.02); lapBase.rotation.y = -0.3; lapBase.castShadow = true; desk.add(lapBase);
