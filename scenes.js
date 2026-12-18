@@ -2086,7 +2086,7 @@ function buildScara(v){
   s.fog = new THREE.Fog(0x222a36, 34, 72);
   studio(s, {keyPos:[7,12,8], keyColor:0xfff2de, keyI:1.45, sky:0x9fb8dd, ground:0x343841,
              hemi:0.5, fillColor:0x8fa9cf, fillI:0.34, shadowSize:16, shadowFar:52});
-  v.target.set(0.5,1.9,-0.6); v.dist = 23.5; v.az = 0.42; v.elev = 0.30; v.swing = 0.34;
+  v.target.set(-0.3,1.9,-0.7); v.dist = 23.8; v.az = 0.40; v.elev = 0.295; v.swing = 0.32;
 
   /* ---------------- shop floor ---------------- */
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(90,90),
@@ -2350,8 +2350,8 @@ function buildScara(v){
     });
     hazardStrip((x0+x1)/2, z1 + 0.25, x1-x0, 0.3, Math.round((x1-x0)*2));
   }
-  const PAL_CELL = {x0:-13.4, x1:-8.2, z0:-3.0, z1:2.9};
-  const WLD_CELL = {x0: 7.4, x1: 12.6, z0:-3.0, z1:2.9};
+  const PAL_CELL = {x0:-12.3, x1:-7.9, z0:-3.0, z1:2.9};
+  const WLD_CELL = {x0: 6.8, x1: 11.9, z0:-3.0, z1:2.9};
   fencedCell(PAL_CELL.x0, PAL_CELL.x1, PAL_CELL.z0, PAL_CELL.z1, 2.5);
   fencedCell(WLD_CELL.x0, WLD_CELL.x1, WLD_CELL.z0, WLD_CELL.z1, 2.5);
 
@@ -2455,7 +2455,7 @@ function buildScara(v){
   }
 
   // --- palletising: cartons off an infeed line onto a pallet ---
-  const pal = sixAxis(0xe8731c); pal.group.position.set(-10.9, 0, -1.4);
+  const pal = sixAxis(0xe8731c); pal.group.position.set(-10.0, 0, -1.4);
   pal.group.rotation.y = 0.35; s.add(pal.group);
   const padL = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.34,0.1), M.metal(0xaeb6c4,0.3));
   padL.position.set(-0.14, 0.17, 0); pal.tool.add(padL);
@@ -2464,7 +2464,7 @@ function buildScara(v){
   padB.position.set(0.14, 0.17, 0); pal.tool.add(padB);
 
   const cartonM = M.plastic(0xb0804e, 0.82);
-  const PAL_X = -9.5, PAL_Z = 0.9;
+  const PAL_X = -8.75, PAL_Z = 0.9;
   const palletG = new THREE.Group(); palletG.position.set(PAL_X, 0, PAL_Z); s.add(palletG);
   for (let k=0;k<4;k++){
     const pl = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.06,0.2), M.plastic(0x8a6a44,0.85));
@@ -2484,20 +2484,20 @@ function buildScara(v){
     slots.push({mesh:box, x:PAL_X+bx, y:0.35+layer*0.42, z:PAL_Z+bz});
   }
   const feedConv = conveyor(3.6, 0.8, 0.92, 3);
-  feedConv.group.position.set(-12.6, 0, 0.9); feedConv.group.rotation.y = Math.PI/2; s.add(feedConv.group);
-  const PICK = {x:-12.6, y:1.22, z:0.2};
+  feedConv.group.position.set(-11.5, 0, 0.9); feedConv.group.rotation.y = Math.PI/2; s.add(feedConv.group);
+  const PICK = {x:-11.5, y:1.22, z:0.2};
   const flyBox = new THREE.Mesh(new THREE.BoxGeometry(BW,BH,BD), cartonM);
   flyBox.castShadow = true; s.add(flyBox);
   // a couple of cartons queued on the infeed so the line looks fed
   for (let i=0;i<3;i++){
     const q = new THREE.Mesh(new THREE.BoxGeometry(BW,BH,BD), cartonM);
-    q.position.set(-12.6, 1.21, 1.15 + i*0.68); q.castShadow = true; s.add(q);
+    q.position.set(-11.5, 1.21, 1.15 + i*0.68); q.castShadow = true; s.add(q);
   }
 
   // --- welding: a torch running a seam on a part in a jig ---
   const weldPed = new THREE.Mesh(new THREE.CylinderGeometry(0.46,0.54,0.55,18), M.paint(0x3b4250,0.5));
-  weldPed.position.set(10.3, 0.275, -0.55); weldPed.castShadow = true; s.add(weldPed);
-  const weld = sixAxis(0x2f6fd0); weld.group.position.set(10.3, 0.55, -0.55); s.add(weld.group);
+  weldPed.position.set(9.4, 0.275, -0.55); weldPed.castShadow = true; s.add(weldPed);
+  const weld = sixAxis(0x2f6fd0); weld.group.position.set(9.4, 0.55, -0.55); s.add(weld.group);
   const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.06,0.4,10), M.metal(0x9aa3b4,0.3));
   torch.position.y = 0.2; weld.tool.add(torch);
   const torchTip = new THREE.Mesh(new THREE.CylinderGeometry(0.017,0.028,0.07,8), M.metal(0xc8905a,0.3));
@@ -2505,21 +2505,21 @@ function buildScara(v){
   const torchHose = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.5,8), M.plastic(0x1b1e24,0.6));
   torchHose.position.set(0, 0.06, -0.22); torchHose.rotation.x = 1.1; weld.tool.add(torchHose);
   const wireSpool = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.16,16), M.paint(0x2f6fd0,0.4));
-  wireSpool.rotation.z = Math.PI/2; wireSpool.position.set(10.3, 1.5, -1.0); s.add(wireSpool);
+  wireSpool.rotation.z = Math.PI/2; wireSpool.position.set(9.4, 1.5, -1.0); s.add(wireSpool);
   const jigT = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.1,1.15), M.metal(0x6b7383,0.4));
-  jigT.position.set(10.3, 0.86, 0.75); jigT.castShadow = true; s.add(jigT);
+  jigT.position.set(9.4, 0.86, 0.75); jigT.castShadow = true; s.add(jigT);
   [[-0.82,-0.44],[0.82,-0.44],[-0.82,0.44],[0.82,0.44]].forEach(([lx,lz])=>{
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.82,0.1), M.metal(0x4f5664,0.45));
-    leg.position.set(10.3+lx, 0.41, 0.75+lz); s.add(leg);
+    leg.position.set(9.4+lx, 0.41, 0.75+lz); s.add(leg);
   });
   const part = new THREE.Mesh(new THREE.BoxGeometry(1.4,0.17,0.56), M.metal(0x8992a3,0.42));
-  part.position.set(10.3, 1.0, 0.75); part.castShadow = true; s.add(part);
+  part.position.set(9.4, 1.0, 0.75); part.castShadow = true; s.add(part);
   // the two clamps that hold it down
   [[-0.58],[0.58]].forEach(([cx])=>{
     const cl = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.3,0.14), M.paint(0xd6a21e,0.45));
-    cl.position.set(10.3+cx, 1.19, 0.52); s.add(cl);
+    cl.position.set(9.4+cx, 1.19, 0.52); s.add(cl);
   });
-  const SEAM_Y = 1.09, SEAM_Z = 0.62, SEAM_X0 = 9.72, SEAM_X1 = 10.88;
+  const SEAM_Y = 1.09, SEAM_Z = 0.62, SEAM_X0 = 8.82, SEAM_X1 = 9.98;
   const bead = new THREE.Mesh(new THREE.BoxGeometry(1, 0.035, 0.07), M.metal(0x6d6050, 0.5));
   bead.position.set(SEAM_X0, SEAM_Y, SEAM_Z); s.add(bead);
   const arc = new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),
@@ -2535,12 +2535,12 @@ function buildScara(v){
   s.add(sparks);
   const curtain = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.85),
     new THREE.MeshBasicMaterial({color:0xa8442c, transparent:true, opacity:0.22, side:THREE.DoubleSide}));
-  curtain.position.set(10.3, 1.1, -2.6); s.add(curtain);
+  curtain.position.set(9.4, 1.1, -2.6); s.add(curtain);
   const curRail = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.07, 0.07), M.metal(0x7c8597,0.4));
-  curRail.position.set(10.3, 2.06, -2.6); s.add(curRail);
+  curRail.position.set(9.4, 2.06, -2.6); s.add(curRail);
   [-1.85, 1.85].forEach(cx=>{
     const cp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 0.08), M.metal(0x7c8597,0.4));
-    cp.position.set(10.3+cx, 1.05, -2.6); s.add(cp);
+    cp.position.set(9.4+cx, 1.05, -2.6); s.add(cp);
   });
 
   /* ---------------- peppers ---------------- */
