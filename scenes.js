@@ -2199,7 +2199,7 @@ function factoryHall(s){
 
   /* traffic: a forklift with a load, an AGV, and people on the floor */
   const fk = forklift();
-  fk.group.position.set(-10.2, 0, -6.8); fk.group.rotation.y = 1.2; fk.group.scale.setScalar(1.15); g.add(fk.group);
+  fk.group.position.set(-7.2, 0, -7.6); fk.group.rotation.y = 1.0; fk.group.scale.setScalar(1.15); g.add(fk.group);
   const loadPal = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 1.1), M.plastic(0x8c6736, 0.85));
   loadPal.position.set(1.1, 0.12, 0); fk.forks.add(loadPal);
   const load = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.0), M.plastic(0xa88052, 0.82));
