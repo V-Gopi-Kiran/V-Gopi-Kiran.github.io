@@ -2199,7 +2199,7 @@ function factoryHall(s){
 
   /* traffic: a forklift with a load, an AGV, and people on the floor */
   const fk = forklift();
-  fk.group.position.set(-13.0, 0, -5.4); fk.group.rotation.y = 0.75; fk.group.scale.setScalar(1.15); g.add(fk.group);
+  fk.group.position.set(-14.6, 0, 3.0); fk.group.rotation.y = -0.42; fk.group.scale.setScalar(1.2); g.add(fk.group);
   const load = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.0), M.plastic(0xc9a877, 0.8));
   load.position.set(1.1, 0.82, 0); fk.forks.add(load);
   api.fork = fk;
@@ -2213,7 +2213,7 @@ function factoryHall(s){
   agvLoad.position.y = 0.87; agv.add(agvLoad);
   const agvGlow = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.05, 0.97), M.glow(0x5fd8ff, 1.0));
   agvGlow.position.y = 0.13; agv.add(agvGlow);
-  agv.position.set(0, 0, -8.0); api.agv = agv;
+  agv.position.set(0, 0, 5.3); api.agv = agv;
 
   const people = [[-10.4, -6.6, 0xe8a317, 0.9], [5.4, -6.0, 0x4fb36b, -0.6],
                   [-17.6, -4.4, 0xe8a317, 2.3], [13.0, -7.6, 0x4fb36b, 1.4]];
@@ -2226,16 +2226,23 @@ function factoryHall(s){
     const ln = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), M.matte(0xd8c24a));
     ln.rotation.x = -Math.PI/2; ln.position.set(lx, 0.006, lz); g.add(ln);
   });
-  const STK = 11;
-  const stkPal = new THREE.InstancedMesh(BOX, M.plastic(0x9c7340, 0.85), STK);
-  const stkBox = new THREE.InstancedMesh(BOX, M.plastic(0xbf9f72, 0.8), STK);
-  const stkWrap = new THREE.InstancedMesh(BOX, M.glow(0x9fb6cc, 0.2), STK);
+  /* loads waiting on the floor: kraft cartons, blue totes and steel stillages,
+     at mixed heights so they never line up into a row */
+  const STK = 14;
+  const stkPal  = new THREE.InstancedMesh(BOX, M.plastic(0x8c6736, 0.85), STK);
+  const stkKr   = new THREE.InstancedMesh(BOX, M.plastic(0xa88052, 0.82), STK);
+  const stkTote = new THREE.InstancedMesh(BOX, M.plastic(0x2a5f86, 0.6), STK);
+  const stkStil = new THREE.InstancedMesh(BOX, M.paint(0x4a515c, 0.5), STK);
+  const blank = (im, i)=> put(im, i, 0, -60, 0, 0.01, 0.01, 0.01);
   for (let i=0;i<STK;i++){
-    const sx = -27 + i*5.4 + (rr()-0.5)*2.2, sz = -5.6 - rr()*5.0;
-    const sh = 0.7 + rr()*1.0;
-    put(stkPal, i, sx, 0.08, sz, 1.25, 0.16, 1.05, (rr()-0.5)*0.6);
-    put(stkBox, i, sx, 0.16 + sh/2, sz, 1.15, sh, 0.98, (rr()-0.5)*0.6);
-    put(stkWrap, i, sx, 0.16 + sh/2, sz, 1.2, sh*0.96, 1.03, (rr()-0.5)*0.6);
+    const sx = -28 + i*4.3 + (rr()-0.5)*2.6;
+    const sz = -4.4 - rr()*6.4;
+    const sh = 0.42 + rr()*0.8, ry = (rr()-0.5)*0.7, kind = (rr()*3)|0;
+    put(stkPal, i, sx, 0.08, sz, 1.2, 0.16, 1.0, ry);
+    [stkKr, stkTote, stkStil].forEach((im,k)=>{
+      if (k === kind) put(im, i, sx, 0.16 + sh/2, sz, 1.1, sh, 0.94, ry);
+      else blank(im, i);
+    });
   }
   const BOL = 14;
   const bol = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1,0.12,1.0,8),
@@ -2247,7 +2254,7 @@ function factoryHall(s){
   fireSign.position.set(-24.5, 1.75, -9.9); g.add(fireSign);
 
   [beam, strip, col, upr, rbeam, rpal, rbox, cowl, sLight, sPost, bPost, bHead, bTote, bol,
-   stkPal, stkBox, stkWrap]
+   stkPal, stkKr, stkTote, stkStil]
     .forEach(m=>{ m.instanceMatrix.needsUpdate = true; g.add(m); });
 
   g.traverse(o=>{ if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
@@ -2999,7 +3006,7 @@ function buildScara(v){
     hall.crane.rope.position.y = hoist + 1.95;
     hall.crane.rope.scale.y = (8.3 - hoist) / 3.6;
     const loop = (t*0.06) % 1;
-    hall.agv.position.x = lerp(-26, 26, loop < 0.5 ? loop*2 : 2 - loop*2);
+    hall.agv.position.x = lerp(-19, 19, loop < 0.5 ? loop*2 : 2 - loop*2);
     hall.agv.rotation.y = loop < 0.5 ? Math.PI/2 : -Math.PI/2;
     hall.arms.forEach((arm, i)=>{
       const ph = t*0.7 + i*2.1;
