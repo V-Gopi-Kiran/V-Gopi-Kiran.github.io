@@ -2525,6 +2525,14 @@ function buildScara(v){
       mode === 'release' || mode === 'place' ? 'place · ' + (target ? target.name : '') : mode;
   };
 
+  /* The shadow pass redraws every caster, so only the cell's own silhouette
+     casts: the neighbouring machines, the desk and the fruit read fine lit. */
+  [pal.group, palletG, feedConv.group, weld.group, jigT, part, desk, chair, trayG]
+    .forEach(g=> g.traverse(o=>{ if (o.isMesh) o.castShadow = false; }));
+  for (const f of items) f.mesh.traverse(o=>{ if (o.isMesh) o.castShadow = false; });
+  jigT.castShadow = part.castShadow = true;
+  dtop.castShadow = true;
+
   /* the two feeds on the operator monitor */
   let feedTick = 0;
   v.offscreen = (renderer)=>{

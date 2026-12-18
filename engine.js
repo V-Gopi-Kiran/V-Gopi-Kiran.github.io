@@ -28,6 +28,9 @@ function initRenderer(){
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // The shadow pass redraws every caster. Refreshing it every third frame is
+  // invisible on motion this slow and gives back most of that cost.
+  renderer.shadowMap.autoUpdate = false;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.98;
@@ -248,11 +251,13 @@ function placeCamera(v){
 let last = performance.now(), paused = false;
 document.addEventListener('visibilitychange', ()=> paused = document.hidden);
 
+let shadowBeat = 0;
 function frame(now){
   requestAnimationFrame(frame);
   if (paused) { last = now; return; }
   const dt = Math.min((now - last)/1000, 0.05);
   last = now;
+  renderer.shadowMap.needsUpdate = (shadowBeat++ % 3) === 0;
 
   // Wipe the whole canvas. three.js caches the clear colour, and some render
   // paths leave GL's actual clear colour dirty (we saw it stuck at opaque
