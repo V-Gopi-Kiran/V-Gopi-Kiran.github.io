@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://v-gopi-kiran.github.io/sitemap.xml

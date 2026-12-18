@@ -2035,19 +2035,48 @@ function forklift(){
   return {group:g, forks};
 }
 
-function operator(vest){
+function operator(vest, pose){
   const g = new THREE.Group();
-  const skin = M.plastic(0x8d6a52, 0.7), trousers = M.plastic(0x2c3a4e, 0.8);
-  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.82, 0.22), trousers);
-  legs.position.y = 0.41; g.add(legs);
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.56, 0.26), M.plastic(vest, 0.6));
+  const skin = M.plastic(0x8d6a52, 0.7), trousers = M.plastic(0x2c3a4e, 0.8),
+        vestM = M.plastic(vest, 0.6), boot = M.plastic(0x23262c, 0.72);
+  [-1, 1].forEach(sg=>{
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.76, 0.16), trousers);
+    leg.position.set(sg*0.095, 0.44, 0); g.add(leg);
+    const bt = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.11, 0.26), boot);
+    bt.position.set(sg*0.095, 0.055, 0.035); g.add(bt);
+  });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.52, 0.22), vestM);
   torso.position.y = 1.1; g.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), skin);
-  head.position.y = 1.52; g.add(head);
-  const hat = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 6, 0, 6.3, 0, 1.3), M.plastic(0xf0f2f5, 0.5));
-  hat.position.y = 1.54; g.add(hat);
+  // arms on shoulder and elbow pivots, so each figure can stand differently
+  const POSES = [[-0.18, -0.25, 0.1, 0.35],    // hands loose at the sides
+                 [-1.15, -0.1,  1.3, 0.2 ],    // one arm up holding a clipboard
+                 [-0.75, -0.75, 1.5, 1.5 ],    // both forearms up, talking
+                 [-0.3,  -0.95, 0.25, 1.1 ]];  // one hand on a rail
+  const P = POSES[(pose || 0) % POSES.length];
+  [-1, 1].forEach((sg, i)=>{
+    const sh = new THREE.Group();
+    sh.position.set(sg*0.225, 1.3, 0);
+    sh.rotation.x = P[i]; sh.rotation.z = sg*0.12;
+    g.add(sh);
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.12), vestM);
+    upper.position.y = -0.15; sh.add(upper);
+    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+    el.rotation.x = P[i+2];
+    const fore = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.34, 0.1), skin);
+    fore.position.y = -0.17; el.add(fore);
+    if ((pose || 0) % POSES.length === 1 && i === 0){
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.02), M.plastic(0xd8c9a6, 0.75));
+      board.position.set(sg*0.12, -0.3, 0.06); el.add(board);
+    }
+  });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), skin);
+  head.position.y = 1.47; g.add(head);
+  const hat = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 6, 0, 6.3, 0, 1.3),
+                             M.plastic(0xf0f2f5, 0.5));
+  hat.position.y = 1.5; g.add(hat);
   return g;
 }
+
 
 /* The hall behind the cells: long connected runs, racking, a crane and traffic,
    rather than rows of free-standing blocks. */
@@ -2240,15 +2269,17 @@ function factoryHall(s){
   load.position.set(1.1, 0.6, 0); fk.forks.add(load);
   api.fork = fk;
 
+  // the next load, set down clear of the truck rather than inside it
+  const WAIT = {x:-3.5, z:-8.7};
   const waitPal = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.16, 1.1), M.plastic(0x8c6736, 0.85));
-  waitPal.position.set(-7.6, 0.08, -7.4); waitPal.rotation.y = 0.2; g.add(waitPal);
+  waitPal.position.set(WAIT.x, 0.08, WAIT.z); waitPal.rotation.y = 0.2; g.add(waitPal);
   const waitBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 0.98), M.plastic(0xa88052, 0.82));
-  waitBox.position.set(-7.6, 0.63, -7.4); waitBox.rotation.y = 0.2; g.add(waitBox);
+  waitBox.position.set(WAIT.x, 0.63, WAIT.z); waitBox.rotation.y = 0.2; g.add(waitBox);
 
-  const people = [[-10.4, -6.6, 0xe8a317, 0.9], [5.4, -6.0, 0x4fb36b, -0.6],
-                  [-17.6, -4.4, 0xe8a317, 2.3], [13.0, -7.6, 0x4fb36b, 1.4]];
-  people.forEach(([px,pz,vest,ry])=>{
-    const op = operator(vest); op.position.set(px, 0, pz); op.rotation.y = ry; g.add(op);
+  const people = [[-11.2, -6.4, 0xe8a317, 0.9, 1], [5.4, -6.0, 0x4fb36b, -0.6, 2],
+                  [-17.6, -4.4, 0xe8a317, 2.3, 0], [13.0, -7.6, 0x4fb36b, 1.4, 3]];
+  people.forEach(([px,pz,vest,ry,pose])=>{
+    const op = operator(vest, pose); op.position.set(px, 0, pz); op.rotation.y = ry; g.add(op);
   });
 
   // parked in the front aisle
@@ -2272,10 +2303,23 @@ function factoryHall(s){
   const stkTote = new THREE.InstancedMesh(BOX, M.plastic(0x2a5f86, 0.6), STK);
   const stkStil = new THREE.InstancedMesh(BOX, M.paint(0x4a515c, 0.5), STK);
   const blank = (im, i)=> put(im, i, 0, -60, 0, 0.01, 0.01, 0.01);
+  // keep the aisle around the truck and its next load clear, or stock ends up
+  // parked through the forklift
+  const CLEAR = [{x:-7.2, z:-7.6, r:4.0}, {x:WAIT.x, z:WAIT.z, r:1.9}];
   for (let i=0;i<STK;i++){
-    const sx = -28 + i*4.3 + (rr()-0.5)*2.6;
-    const sz = -4.4 - rr()*6.4;
+    let sx = -28 + i*4.3 + (rr()-0.5)*2.6;
+    let sz = -4.4 - rr()*6.4;
     const sh = 0.42 + rr()*0.8, ry = (rr()-0.5)*0.7, kind = (rr()*3)|0;
+    const hit = CLEAR.find(c=> Math.hypot(sx-c.x, sz-c.z) < c.r);
+    if (hit){
+      // push it straight out of the way along the line from the obstacle
+      const dx = sx-hit.x, dz = sz-hit.z, d = Math.hypot(dx,dz) || 1;
+      sx = hit.x + dx/d * hit.r * 1.12;
+      sz = hit.z + dz/d * hit.r * 1.12;
+    }
+    if (CLEAR.some(c=> Math.hypot(sx-c.x, sz-c.z) < c.r*0.98)){
+      blank(stkPal, i); [stkKr, stkTote, stkStil].forEach(im=> blank(im, i)); continue;
+    }
     put(stkPal, i, sx, 0.08, sz, 1.2, 0.16, 1.0, ry);
     [stkKr, stkTote, stkStil].forEach((im,k)=>{
       if (k === kind) put(im, i, sx, 0.16 + sh/2, sz, 1.1, sh, 0.94, ry);
