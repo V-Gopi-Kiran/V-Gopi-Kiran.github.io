@@ -2098,13 +2098,13 @@ function factoryHall(s){
   const rbeam = new THREE.InstancedMesh(BOX, M.paint(0xd9701c, 0.45), RBAY*LEVELS*2);
   const rpal = new THREE.InstancedMesh(BOX, M.plastic(0x9c7340, 0.85), RBAY*LEVELS);
   const rbox = new THREE.InstancedMesh(BOX, M.plastic(0xc9a877, 0.8), RBAY*LEVELS);
-  const RX0 = -32, RW = 4.0, RZ = -29.5;
+  const RX0 = -32, RW = 4.0, RZ = -31.5;
   let ui=0, bi=0, pi2=0;
   for (let i=0;i<=RBAY;i++){
-    [RZ-1.1, RZ+1.1].forEach(pz=> put(upr, ui++, RX0 + i*RW, 3.1, pz, 0.2, 6.2, 0.2));
+    [RZ-1.1, RZ+1.1].forEach(pz=> put(upr, ui++, RX0 + i*RW, 2.6, pz, 0.2, 5.2, 0.2));
   }
   for (let i=0;i<RBAY;i++) for (let L=0;L<LEVELS;L++){
-    const y = 1.1 + L*1.85, x = RX0 + i*RW + RW/2;
+    const y = 1.0 + L*1.55, x = RX0 + i*RW + RW/2;
     [RZ-1.1, RZ+1.1].forEach(pz=> put(rbeam, bi++, x, y, pz, RW, 0.16, 0.14));
     if (rr() < 0.82){
       put(rpal, pi2, x + (rr()-0.5)*0.5, y + 0.2, RZ, RW*0.78, 0.16, 1.9);
@@ -2118,30 +2118,33 @@ function factoryHall(s){
   }
 
   /* line A: one continuous enclosed machine, 34 m of it, with a window band */
-  const AZ = -12.5;
-  const aPlinth = new THREE.Mesh(new THREE.BoxGeometry(34, 0.5, 2.6), dark);
-  aPlinth.position.set(-6, 0.25, AZ); g.add(aPlinth);
-  const aBody = new THREE.Mesh(new THREE.BoxGeometry(34, 2.0, 2.3), cream);
-  aBody.position.set(-6, 1.5, AZ); g.add(aBody);
-  const aWin = new THREE.Mesh(new THREE.BoxGeometry(33, 0.85, 0.1), M.paint(0x1f252e, 0.35));
-  aWin.position.set(-6, 1.75, AZ + 1.2); g.add(aWin);
-  const aCap = new THREE.Mesh(new THREE.BoxGeometry(34.4, 0.22, 2.6), M.paint(0x5d6675, 0.46));
-  aCap.position.set(-6, 2.6, AZ); g.add(aCap);
-  const aRail = new THREE.Mesh(new THREE.BoxGeometry(38, 0.2, 0.75), M.metal(0x737c8c, 0.4));
-  aRail.position.set(-4, 1.0, AZ + 2.4); g.add(aRail);
-  const CO = 9;
-  const cowl = new THREE.InstancedMesh(BOX, M.paint(0x3f4a58, 0.46), CO);
+  const AZ = -15.5;
+  const RUNS = [{x:-19.5, w:15}, {x:5.5, w:17}];      // a gap you can see through
+  RUNS.forEach(R=>{
+    const aPlinth = new THREE.Mesh(new THREE.BoxGeometry(R.w, 0.42, 2.4), dark);
+    aPlinth.position.set(R.x, 0.21, AZ); g.add(aPlinth);
+    const aBody = new THREE.Mesh(new THREE.BoxGeometry(R.w, 1.35, 2.1), M.paint(0x59616e, 0.45));
+    aBody.position.set(R.x, 1.09, AZ); g.add(aBody);
+    const aWin = new THREE.Mesh(new THREE.BoxGeometry(R.w-1, 0.6, 0.1), M.paint(0x1f252e, 0.35));
+    aWin.position.set(R.x, 1.2, AZ + 1.1); g.add(aWin);
+    const aCap = new THREE.Mesh(new THREE.BoxGeometry(R.w+0.4, 0.18, 2.4), M.paint(0x474f5c, 0.46));
+    aCap.position.set(R.x, 1.85, AZ); g.add(aCap);
+    const aRail = new THREE.Mesh(new THREE.BoxGeometry(R.w+3, 0.18, 0.7), M.metal(0x6c7584, 0.4));
+    aRail.position.set(R.x, 0.95, AZ + 2.2); g.add(aRail);
+  });
+  const CO = 8;
+  const cowl = new THREE.InstancedMesh(BOX, M.paint(0x39414d, 0.46), CO);
   const sLight = new THREE.InstancedMesh(BOX, M.glow(0x7fe6a4, 0.9), CO);
   const sPost = new THREE.InstancedMesh(BOX, M.paint(0x30363f, 0.5), CO);
   for (let i=0;i<CO;i++){
-    const x = -21 + i*3.7;
-    put(cowl, i, x, 2.95, AZ - 0.2, 1.5, 0.5, 1.5);
-    put(sPost, i, x + 1.3, 3.0, AZ + 0.8, 0.08, 0.9, 0.08);
-    put(sLight, i, x + 1.3, 3.5, AZ + 0.8, 0.16, 0.3, 0.16);
+    const x = (i < 4 ? -25.5 + i*4.0 : -12.5 + i*4.0);
+    put(cowl, i, x, 2.1, AZ - 0.2, 1.3, 0.4, 1.3);
+    put(sPost, i, x + 1.1, 2.3, AZ + 0.7, 0.08, 0.8, 0.08);
+    put(sLight, i, x + 1.1, 2.76, AZ + 0.7, 0.16, 0.3, 0.16);
   }
 
   /* line B: an open gantry run over a conveyor, a different silhouette */
-  const BZ = -20.5;
+  const BZ = -23.5;
   const bRail = new THREE.Mesh(new THREE.BoxGeometry(40, 0.3, 0.4), M.paint(0x8a929e, 0.42));
   bRail.position.set(-4, 3.4, BZ - 0.9); g.add(bRail);
   const bRail2 = new THREE.Mesh(new THREE.BoxGeometry(40, 0.3, 0.4), M.paint(0x8a929e, 0.42));
@@ -2196,7 +2199,7 @@ function factoryHall(s){
 
   /* traffic: a forklift with a load, an AGV, and people on the floor */
   const fk = forklift();
-  fk.group.position.set(-15.5, 0, -6.2); fk.group.rotation.y = 0.55; g.add(fk.group);
+  fk.group.position.set(-13.0, 0, -5.4); fk.group.rotation.y = 0.75; fk.group.scale.setScalar(1.15); g.add(fk.group);
   const load = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.0), M.plastic(0xc9a877, 0.8));
   load.position.set(1.1, 0.82, 0); fk.forks.add(load);
   api.fork = fk;
@@ -2210,10 +2213,10 @@ function factoryHall(s){
   agvLoad.position.y = 0.87; agv.add(agvLoad);
   const agvGlow = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.05, 0.97), M.glow(0x5fd8ff, 1.0));
   agvGlow.position.y = 0.13; agv.add(agvGlow);
-  agv.position.set(0, 0, -7.2); api.agv = agv;
+  agv.position.set(0, 0, -8.0); api.agv = agv;
 
-  const people = [[-13.2, -7.4, 0xe8a317, 0.9], [6.2, -10.4, 0x4fb36b, -0.6],
-                  [-19.0, -4.6, 0xe8a317, 2.3]];
+  const people = [[-10.4, -6.6, 0xe8a317, 0.9], [5.4, -6.0, 0x4fb36b, -0.6],
+                  [-17.6, -4.4, 0xe8a317, 2.3], [13.0, -7.6, 0x4fb36b, 1.4]];
   people.forEach(([px,pz,vest,ry])=>{
     const op = operator(vest); op.position.set(px, 0, pz); op.rotation.y = ry; g.add(op);
   });
@@ -2223,6 +2226,17 @@ function factoryHall(s){
     const ln = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), M.matte(0xd8c24a));
     ln.rotation.x = -Math.PI/2; ln.position.set(lx, 0.006, lz); g.add(ln);
   });
+  const STK = 11;
+  const stkPal = new THREE.InstancedMesh(BOX, M.plastic(0x9c7340, 0.85), STK);
+  const stkBox = new THREE.InstancedMesh(BOX, M.plastic(0xbf9f72, 0.8), STK);
+  const stkWrap = new THREE.InstancedMesh(BOX, M.glow(0x9fb6cc, 0.2), STK);
+  for (let i=0;i<STK;i++){
+    const sx = -27 + i*5.4 + (rr()-0.5)*2.2, sz = -5.6 - rr()*5.0;
+    const sh = 0.7 + rr()*1.0;
+    put(stkPal, i, sx, 0.08, sz, 1.25, 0.16, 1.05, (rr()-0.5)*0.6);
+    put(stkBox, i, sx, 0.16 + sh/2, sz, 1.15, sh, 0.98, (rr()-0.5)*0.6);
+    put(stkWrap, i, sx, 0.16 + sh/2, sz, 1.2, sh*0.96, 1.03, (rr()-0.5)*0.6);
+  }
   const BOL = 14;
   const bol = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1,0.12,1.0,8),
     M.paint(0xe3b312, 0.5), BOL);
@@ -2232,7 +2246,8 @@ function factoryHall(s){
   const fireSign = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.4), M.glow(0xe8503a, 0.7));
   fireSign.position.set(-24.5, 1.75, -9.9); g.add(fireSign);
 
-  [beam, strip, col, upr, rbeam, rpal, rbox, cowl, sLight, sPost, bPost, bHead, bTote, bol]
+  [beam, strip, col, upr, rbeam, rpal, rbox, cowl, sLight, sPost, bPost, bHead, bTote, bol,
+   stkPal, stkBox, stkWrap]
     .forEach(m=>{ m.instanceMatrix.needsUpdate = true; g.add(m); });
 
   g.traverse(o=>{ if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
