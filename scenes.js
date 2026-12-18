@@ -2165,7 +2165,7 @@ function buildScara(v){
   tcLens.position.set(DX - 0.9, DBASE - 0.22, DZ - 1.0); s.add(tcLens);
 
   /* ---------------- live feeds for the operator monitor ---------------- */
-  const FW = 320, FH = 180, feeds = [];
+  const FW = 224, FH = 126, feeds = [];
   function makeFeed(label){
     const rt = new THREE.WebGLRenderTarget(FW, FH, {
       minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
@@ -2528,16 +2528,20 @@ function buildScara(v){
   /* the two feeds on the operator monitor */
   let feedTick = 0;
   v.offscreen = (renderer)=>{
+    // one feed per pass, alternating: a second full render of the cell every
+    // frame is what the monitor would otherwise cost
     feedTick++;
     if (feedTick % 2) return;
+    const f = feeds[(feedTick >> 1) % feeds.length];
+    const shadows = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = false;
     renderer.setScissorTest(false);
-    for (const f of feeds){
-      renderer.setRenderTarget(f.rt);
-      renderer.clear();
-      renderer.render(s, f.cam);
-    }
+    renderer.setRenderTarget(f.rt);
+    renderer.clear();
+    renderer.render(s, f.cam);
     renderer.setRenderTarget(null);
     renderer.setScissorTest(true);
+    renderer.shadowMap.enabled = shadows;
   };
 }
 
