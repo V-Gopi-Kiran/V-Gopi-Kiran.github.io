@@ -1959,7 +1959,7 @@ function buildScara(v){
   s.background = vGradient([[0,'#121722'],[0.5,'#1e2735'],[1,'#39414f']]);
   studio(s, {keyPos:[6,11,7], keyColor:0xfff4e4, keyI:2.0, sky:0xcadcf8, ground:0x55595f,
              hemi:0.6, fillColor:0xa8c0e6, fillI:0.42, shadowSize:14, shadowFar:46});
-  v.target.set(0.7,1.3,-0.1); v.dist = 17.5; v.az = 0.46; v.elev = 0.355; v.swing = 0.24;
+  v.target.set(0.7,1.6,-0.1); v.dist = 19.5; v.az = 0.46; v.elev = 0.335; v.swing = 0.24;
 
   /* ---------------- shop floor ---------------- */
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(90,90),
@@ -2031,8 +2031,8 @@ function buildScara(v){
   scan.rotation.y = Math.PI/2; scan.position.set(0, BY+0.42, 0); arch.add(scan);
 
   /* ---------------- delta robot over the line ---------------- */
-  const DX = 1.0, DZ = 0, DBASE = 4.3;
-  const RB = 0.95, LU = 1.2, LF = 2.95, RE = 0.3;
+  const DX = 1.0, DZ = 0, DBASE = 4.4;
+  const RB = 0.95, LU = 1.45, LF = 3.4, RE = 0.3;
   const steelM = M.metal(0x8d96a8, 0.34), whiteM = M.paint(0xeef1f6, 0.3);
   const gantry = new THREE.Group(); s.add(gantry);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{
@@ -2051,8 +2051,8 @@ function buildScara(v){
   const plate = new THREE.Mesh(new THREE.CylinderGeometry(RB+0.22, RB+0.22, 0.2, 3), whiteM);
   plate.position.set(DX, DBASE, DZ); plate.rotation.y = Math.PI/6;
   plate.castShadow = true; s.add(plate);
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.5,0.34,16), M.paint(0x2a3040,0.4));
-  hood.position.set(DX, DBASE+0.26, DZ); s.add(hood);
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.36,0.26,16), M.paint(0x2a3040,0.4));
+  hood.position.set(DX, DBASE+0.22, DZ); s.add(hood);
 
   const UP = new THREE.Vector3(0,1,0);
   function rod(len, r, mat){
@@ -2095,7 +2095,7 @@ function buildScara(v){
   wlens.rotation.x = Math.PI/2; wlens.position.set(0, -0.2, 0.21); tcp.add(wlens);
   const wmount = new THREE.Object3D(); wmount.position.set(0, -0.22, 0.2); tcp.add(wmount);
 
-  const P = new THREE.Vector3(DX, 1.95, DZ);       // commanded tool position
+  const P = new THREE.Vector3(DX, 1.9, DZ);       // commanded tool position
   const Pw = new THREE.Vector3(), Ew = new THREE.Vector3(), El = new THREE.Vector3();
   function poseDelta(){
     tcp.position.copy(P);
@@ -2359,7 +2359,7 @@ function buildScara(v){
   if (rateEl) rateEl.addEventListener('input', ()=> rate = +rateEl.value/16);
 
   /* ---------------- pick and place ---------------- */
-  const TGT = new THREE.Vector3(DX, 2.6, DZ);
+  const TGT = new THREE.Vector3(DX, 1.9, DZ);
   let mode = 'wait', held = null, mt = 0, grip = 1, target = null;
   const PICK_X = DX - 0.35;
   v.__crates = crates;
@@ -2416,7 +2416,7 @@ function buildScara(v){
     /* the delta's cycle */
     mt += dt;
     if (mode === 'wait'){
-      TGT.set(DX, 2.6, DZ);
+      TGT.set(DX, 1.9, DZ);
       const cand = items.filter(o=> o.state==='belt' && o.seen && o.x < PICK_X - 0.05 && o.x > PICK_X - 1.6)
                         .sort((a,b)=> b.x - a.x)[0];
       if (cand){ held = cand; mode = 'track'; mt = 0; }
@@ -2437,10 +2437,10 @@ function buildScara(v){
         mode = 'lift'; mt = 0;
       }
     } else if (mode === 'lift'){
-      TGT.set(P.x, 2.6, P.z); grip = 0;
+      TGT.set(P.x, 1.9, P.z); grip = 0;
       if (mt > 0.3){ mode='move'; mt=0; }
     } else if (mode === 'move'){
-      TGT.set(target.x, 2.6, target.z); grip = 0;
+      TGT.set(target.x, 1.9, target.z); grip = 0;
       if (P.distanceTo(TGT) < 0.2){ mode='place'; mt=0; }
     } else if (mode === 'place'){
       TGT.set(target.x, 1.62, target.z); grip = 0;
