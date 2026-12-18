@@ -1966,74 +1966,99 @@ function factoryHall(s){
     d.position.set(x,y,z); d.rotation.set(0, ry||0, 0); d.scale.set(sx,sy,sz);
     d.updateMatrix(); im.setMatrixAt(i, d.matrix);
   };
-  const steel = M.metal(0x7c8597, 0.38), dim = M.paint(0x49505e, 0.5),
-        pale  = M.paint(0x9ba4b2, 0.42);
-
-  // back wall and side cladding, far enough out to read as a hall
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(96, 13),
-    new THREE.MeshStandardMaterial({map: wallTexture(), roughness:0.9, metalness:0.02}));
-  wall.position.set(0, 6.5, -34); g.add(wall);
-  const side = new THREE.Mesh(new THREE.PlaneGeometry(40, 13),
-    new THREE.MeshStandardMaterial({map: wallTexture(), roughness:0.9, metalness:0.02}));
-  side.rotation.y = Math.PI/2; side.position.set(-40, 6.5, -14); g.add(side);
-
-  // roof trusses with light strips down the hall
-  const BAYS = 7;
-  const beam = new THREE.InstancedMesh(new THREE.BoxGeometry(1,0.34,0.34), steel, BAYS);
-  const strip = new THREE.InstancedMesh(new THREE.BoxGeometry(1,0.1,0.3),
-    M.glow(0xdfeaff, 0.9), BAYS);
-  const col = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46,1,0.46), pale, BAYS*2);
-  for (let i=0;i<BAYS;i++){
-    const z = -3 - i*4.6;
-    put(beam, i, 0, 11.4, z, 80, 1, 1);
-    put(strip, i, -4, 11.1, z, 26, 1, 1);
-    put(col, i*2,   -21, 5.7, z, 1, 11.4, 1);
-    put(col, i*2+1,  21, 5.7, z, 1, 11.4, 1);
-  }
-  [beam, strip, col].forEach(m=>{ m.instanceMatrix.needsUpdate = true; g.add(m); });
-
-  // two production lines running across the back
-  const LINES = [{z:-11.5, n:9}, {z:-18.5, n:11}];
-  let machineN = 0, legN = 0, boxN = 0;
-  LINES.forEach(L=> machineN += L.n);
-  const machine = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), dim, machineN);
-  const cowl    = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), pale, machineN);
-  const lamp    = new THREE.InstancedMesh(new THREE.BoxGeometry(1,0.08,0.16),
-    M.glow(0x9fd6ff, 0.8), machineN);
-  const crate   = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
-    M.plastic(0xa8793f, 0.8), 26);
-  let mi = 0, ci = 0, seed = 20261218;
+  let seed = 20261218;
   const rr = ()=>{ seed = (seed*1664525 + 1013904223) >>> 0; return seed/4294967296; };
+  const BOX = new THREE.BoxGeometry(1,1,1);
+  const steel = M.paint(0x5b6372, 0.45), pale = M.paint(0x78808e, 0.46),
+        plinth = M.paint(0x343a45, 0.5), glassM = M.paint(0x1b2029, 0.35);
+
+  // shell: back wall, one side wall, roof trusses, columns
+  const wallMat = new THREE.MeshStandardMaterial({map: wallTexture(), roughness:0.92, metalness:0.02});
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(110, 14), wallMat);
+  wall.position.set(0, 7, -36); g.add(wall);
+  const side = new THREE.Mesh(new THREE.PlaneGeometry(44, 14), wallMat);
+  side.rotation.y = Math.PI/2; side.position.set(-42, 7, -15); g.add(side);
+
+  const BAYS = 8;
+  const beam  = new THREE.InstancedMesh(BOX, steel, BAYS);
+  const strip = new THREE.InstancedMesh(BOX, M.glow(0xe8f1ff, 1.0), BAYS*2);
+  const col   = new THREE.InstancedMesh(BOX, pale, BAYS*2);
+  for (let i=0;i<BAYS;i++){
+    const z = -4 - i*4.3;
+    put(beam, i, 0, 11.6, z, 84, 0.36, 0.36);
+    put(strip, i*2,   -9, 11.2, z, 22, 0.1, 0.3);
+    put(strip, i*2+1, 13, 11.2, z, 18, 0.1, 0.3);
+    put(col, i*2,   -23, 5.8, z, 0.5, 11.6, 0.5);
+    put(col, i*2+1,  23, 5.8, z, 0.5, 11.6, 0.5);
+  }
+
+  /* Two production lines across the back. Machines come in three liveries so
+     the hall does not read as one grey block, and each sits on a dark plinth
+     with a control face turned toward the floor. */
+  const LINES = [{z:-12.5, n:9, dir:1}, {z:-20, n:11, dir:-1}];
+  let total = 0; LINES.forEach(L=> total += L.n);
+  const LIVERY = [0x49535f, 0x3c5a63, 0x6a5a46];
+  const bodies = LIVERY.map(c=> new THREE.InstancedMesh(BOX, M.paint(c, 0.46), total));
+  const bodyN  = [0,0,0];
+  const base   = new THREE.InstancedMesh(BOX, plinth, total);
+  const cowl   = new THREE.InstancedMesh(BOX, pale, total);
+  const face   = new THREE.InstancedMesh(BOX, glassM, total);
+  const lamp   = new THREE.InstancedMesh(BOX, M.glow(0x9fd6ff, 0.75), total);
+  const LEGN = total*2;
+  const leg    = new THREE.InstancedMesh(BOX, M.paint(0x3e4551, 0.5), LEGN);
+  const palletN = 20;
+  const palletI = new THREE.InstancedMesh(BOX, M.plastic(0xa8793f, 0.82), palletN);
+  let mi = 0, li = 0, pi = 0;
+
   LINES.forEach(L=>{
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(46, 0.22, 0.8),
-      M.metal(0x6a7284, 0.4));
-    rail.position.set(-2, 1.05, L.z); g.add(rail);
+    // the line's own conveyor, running between the machines
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(48, 0.2, 0.7), M.metal(0x5f6778, 0.42));
+    rail.position.set(-2, 0.95, L.z + L.dir*1.5); g.add(rail);
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(48, 0.3, 0.1), M.paint(0x3a4049, 0.5));
+    skirt.position.set(-2, 0.72, L.z + L.dir*1.85); g.add(skirt);
     for (let i=0;i<L.n;i++){
-      const x = -24 + i*(46/(L.n-1)) + rr()*1.2;
-      const h = 1.6 + rr()*1.5, w = 1.5 + rr()*1.1;
-      put(machine, mi, x, h/2, L.z - 0.9, w, h, 1.5);
-      put(cowl,    mi, x, h + 0.16, L.z - 0.9, w*0.8, 0.32, 1.2);
-      put(lamp,    mi, x, h + 0.44, L.z - 1.3, w*0.6, 1, 1);
+      const x = -24 + i*(48/(L.n-1)) + (rr()-0.5)*1.1;
+      const h = 1.5 + rr()*1.4, w = 1.4 + rr()*1.0, dp = 1.3 + rr()*0.5;
+      const k = (rr()*3)|0, im = bodies[k];
+      put(base, mi, x, 0.14, L.z, w+0.16, 0.28, dp+0.16);
+      put(im, bodyN[k]++, x, 0.28 + h/2, L.z, w, h, dp);
+      put(cowl, mi, x, 0.28 + h + 0.14, L.z, w*0.72, 0.28, dp*0.72);
+      put(face, mi, x, 0.28 + h*0.62, L.z + L.dir*(dp/2 + 0.02), w*0.6, h*0.34, 0.04);
+      put(lamp, mi, x, 0.28 + h + 0.42, L.z + L.dir*0.3, w*0.5, 0.08, 0.16);
+      // short legs under the line conveyor between machines
+      put(leg, li++, x + 1.1, 0.42, L.z + L.dir*1.5, 0.12, 0.84, 0.12);
+      put(leg, li++, x - 1.1, 0.42, L.z + L.dir*1.5, 0.12, 0.84, 0.12);
       mi++;
-      if (ci < 26 && rr() < 0.75){
-        put(crate, ci++, x + rr()*2 - 1, 0.33, L.z + 2.4 + rr()*1.6,
-            1.0, 0.66, 0.9, rr()*0.7);
+      if (pi < palletN && rr() < 0.7){
+        const ph = 0.4 + Math.floor(rr()*3)*0.34;
+        put(palletI, pi++, x + (rr()-0.5)*2.4, ph/2, L.z + L.dir*3.3 + rr()*1.2,
+            1.1, ph, 1.0, (rr()-0.5)*0.5);
       }
     }
   });
-  for (; ci < 26; ci++) put(crate, ci, 0, -40, 0, 0.01, 0.01, 0.01);
-  [machine, cowl, lamp, crate].forEach(m=>{ m.instanceMatrix.needsUpdate = true; g.add(m); });
+  for (let k=0;k<3;k++) for (let i=bodyN[k]; i<total; i++) put(bodies[k], i, 0, -60, 0, 0.01,0.01,0.01);
+  for (; pi<palletN; pi++) put(palletI, pi, 0, -60, 0, 0.01,0.01,0.01);
 
-  // a mezzanine walkway along the back, to give the hall a storey
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(50, 0.26, 3.4), M.metal(0x697183, 0.42));
-  deck.position.set(-4, 4.4, -27); g.add(deck);
-  const RAILN = 26;
-  const rail2 = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07,1.0,0.07),
-    M.paint(0xd8c24a, 0.5), RAILN);
-  for (let i=0;i<RAILN;i++) put(rail2, i, -28 + i*1.95, 5.03, -25.4, 1, 1, 1);
-  rail2.instanceMatrix.needsUpdate = true; g.add(rail2);
-  const handr = new THREE.Mesh(new THREE.BoxGeometry(50, 0.08, 0.08), M.paint(0xd8c24a, 0.5));
-  handr.position.set(-4, 5.5, -25.4); g.add(handr);
+  /* A mezzanine with a glazed office band: the R&D side looking over the floor. */
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(54, 0.3, 4.2), M.metal(0x6b7484, 0.42));
+  deck.position.set(-4, 4.5, -28.5); g.add(deck);
+  const office = new THREE.Mesh(new THREE.BoxGeometry(44, 3.1, 0.22), M.paint(0x2c323c, 0.45));
+  office.position.set(-6, 6.2, -30.4); g.add(office);
+  const WIN = 22;
+  const win  = new THREE.InstancedMesh(BOX, M.glow(0xbcd4f0, 0.55), WIN);
+  const sup  = new THREE.InstancedMesh(BOX, M.paint(0x5a6270, 0.48), 12);
+  const rail2 = new THREE.InstancedMesh(BOX, M.paint(0xd8c24a, 0.5), 28);
+  for (let i=0;i<WIN;i++) put(win, i, -27.2 + i*1.94, 6.3, -30.26, 1.6, 2.0, 0.06);
+  for (let i=0;i<12;i++)  put(sup, i, -28 + i*4.6, 2.2, -27.4, 0.3, 4.4, 0.3);
+  for (let i=0;i<28;i++)  put(rail2, i, -29 + i*1.95, 5.15, -26.6, 0.07, 1.0, 0.07);
+  const handr = new THREE.Mesh(new THREE.BoxGeometry(54, 0.08, 0.08), M.paint(0xd8c24a, 0.5));
+  handr.position.set(-4, 5.62, -26.6); g.add(handr);
+  const toe = new THREE.Mesh(new THREE.BoxGeometry(54, 0.2, 0.06), M.paint(0xd8c24a, 0.5));
+  toe.position.set(-4, 4.76, -26.6); g.add(toe);
+
+  [beam, strip, col, base, cowl, face, lamp, leg, palletI, win, sup, rail2]
+    .concat(bodies)
+    .forEach(m=>{ m.instanceMatrix.needsUpdate = true; g.add(m); });
 
   g.traverse(o=>{ if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
   return g;
