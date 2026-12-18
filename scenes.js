@@ -871,6 +871,25 @@ function buildDrone(v){
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6), M.glow(0xff4d6a, 2.4));
   beacon.position.set(0,0.14,-0.42); drone.add(beacon);
 
+  /* The drone flies about ten metres up. A shadow map gives it a hard, dark
+     outline down there, which is wrong: at that distance the penumbra is metres
+     wide and the core is almost gone. So it casts nothing, and a soft patch on
+     the ground stands in — spreading and fading the higher it goes. */
+  drone.traverse(o=>{ if (o.isMesh) o.castShadow = false; });
+  const blobC = document.createElement('canvas'); blobC.width = blobC.height = 128;
+  {
+    const bg = blobC.getContext('2d');
+    const grd = bg.createRadialGradient(64,64,0, 64,64,64);
+    grd.addColorStop(0,    'rgba(0,0,0,0.85)');
+    grd.addColorStop(0.45, 'rgba(0,0,0,0.38)');
+    grd.addColorStop(1,    'rgba(0,0,0,0)');
+    bg.fillStyle = grd; bg.fillRect(0,0,128,128);
+  }
+  const droneShadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+    new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(blobC), transparent:true,
+                                 opacity:0.1, depthWrite:false}));
+  droneShadow.rotation.x = -Math.PI/2; s.add(droneShadow);
+
   // sensor cone
   const cone = new THREE.Mesh(new THREE.ConeGeometry(1,1,20,1,true),
     new THREE.MeshBasicMaterial({color:0xff85a8, transparent:true, opacity:0.085, depthWrite:false, side:THREE.DoubleSide}));
@@ -1034,6 +1053,16 @@ function buildDrone(v){
     dronePos.z = damp(dronePos.z, tz, 1.6, dt);
     drone.position.copy(dronePos);
     drone.position.y += Math.sin(t*2.2)*0.1;
+
+    // the sun is up and off to one side, so the patch sits offset from straight down
+    const shX = drone.position.x - drone.position.y*0.26;
+    const shZ = drone.position.z - drone.position.y*0.26;
+    const shGy = heightAt(shX, shZ);
+    const alt = Math.max(0.5, drone.position.y - shGy);
+    droneShadow.position.set(shX, shGy + 0.25, shZ);
+    const spread = 1.8 + alt*0.42;
+    droneShadow.scale.set(spread, spread, 1);
+    droneShadow.material.opacity = clamp(0.26 - alt*0.019, 0.025, 0.26);
     drone.rotation.z = damp(drone.rotation.z, clamp((tx-dronePos.x)*0.06,-0.3,0.3), 3, dt);
     drone.rotation.x = damp(drone.rotation.x, clamp((tz-dronePos.z)*0.06,-0.3,0.3), 3, dt);
     drone.rotation.y = dampAngle(drone.rotation.y, Math.atan2(look.x-dronePos.x, look.z-dronePos.z), 2, dt);
