@@ -2030,7 +2030,7 @@ function factoryHall(s){
   const steel = M.paint(0x6a7380, 0.44), pale = M.paint(0x8e97a5, 0.44),
         dark  = M.paint(0x343a45, 0.5), amber = M.paint(0xd98f1c, 0.44),
         blue  = M.paint(0x2f6fd0, 0.42), cream = M.paint(0xc3c9d2, 0.4);
-  const api = {arms:[], crane:null, agv:null, fork:null};
+  const api = {arms:[], crane:null, fork:null};
 
   /* shell */
   const wallMat = new THREE.MeshStandardMaterial({map: wallTexture(), roughness:0.92, metalness:0.02});
@@ -2199,23 +2199,12 @@ function factoryHall(s){
 
   /* traffic: a forklift with a load, an AGV, and people on the floor */
   const fk = forklift();
-  fk.group.position.set(-4.6, 0, 7.6); fk.group.rotation.y = -1.42; fk.group.scale.setScalar(1.0); g.add(fk.group);
+  fk.group.position.set(-10.2, 0, -6.8); fk.group.rotation.y = 1.2; fk.group.scale.setScalar(1.15); g.add(fk.group);
   const loadPal = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 1.1), M.plastic(0x8c6736, 0.85));
   loadPal.position.set(1.1, 0.12, 0); fk.forks.add(loadPal);
   const load = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.0), M.plastic(0xa88052, 0.82));
   load.position.set(1.1, 0.6, 0); fk.forks.add(load);
   api.fork = fk;
-
-  const agv = new THREE.Group(); g.add(agv);
-  const agvBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.34, 0.95), M.paint(0x2c3340, 0.45));
-  agvBody.position.y = 0.3; agv.add(agvBody);
-  const agvTop = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 0.8), M.paint(0xd8c24a, 0.5));
-  agvTop.position.y = 0.52; agv.add(agvTop);
-  const agvLoad = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.7), M.plastic(0x2d6b4f, 0.7));
-  agvLoad.position.y = 0.87; agv.add(agvLoad);
-  const agvGlow = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.05, 0.97), M.glow(0x5fd8ff, 1.0));
-  agvGlow.position.y = 0.13; agv.add(agvGlow);
-  agv.position.set(0, 0, 5.3); api.agv = agv;
 
   const waitPal = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.16, 1.1), M.plastic(0x8c6736, 0.85));
   waitPal.position.set(-7.6, 0.08, -7.4); waitPal.rotation.y = 0.2; g.add(waitPal);
@@ -2829,7 +2818,7 @@ function buildScara(v){
     for (const c of crates){ for (const f of c.held) retire(f); c.held.length = 0; c.n = 0; }
   }
 
-  let spawnT = 0, rate = 0.85, nextIn = 1.0;
+  let spawnT = 0, rate = 0.625, nextIn = 1.0;
   const elCounts = $('sc-counts'), elState = $('sc-state');
   const rateEl = $('sc-rate');
   if (rateEl) rateEl.addEventListener('input', ()=> rate = +rateEl.value/16);
@@ -3020,9 +3009,6 @@ function buildScara(v){
     hall.crane.hook.position.y = hoist;
     hall.crane.rope.position.y = hoist + 1.95;
     hall.crane.rope.scale.y = (8.3 - hoist) / 3.6;
-    const loop = (t*0.06) % 1;
-    hall.agv.position.x = lerp(-19, 19, loop < 0.5 ? loop*2 : 2 - loop*2);
-    hall.agv.rotation.y = loop < 0.5 ? Math.PI/2 : -Math.PI/2;
     hall.arms.forEach((arm, i)=>{
       const ph = t*0.7 + i*2.1;
       arm.swivel.rotation.y   = Math.sin(ph)*0.75;
