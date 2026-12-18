@@ -1839,14 +1839,14 @@ function buildFold(v){
 function pointedPepper(color){
   // A pepper is about 16 cm long next to a 1.3 m belt, so it is built small and
   // lying along +X: no group rotation for callers to clobber.
-  const SEG = 26, RING = 14, LEN = 0.46, R0 = 0.077;
+  const SEG = 26, RING = 14, LEN = 0.64, R0 = 0.108;
   const pos = new Float32Array((SEG+1)*RING*3);
   const idx = [];
   for (let i=0;i<=SEG;i++){
     const t = i/SEG;
     const prof = Math.sin(Math.PI * Math.pow(t, 0.42));     // fat shoulder, long taper
     const rad  = R0 * prof * (1 - 0.3*t*t);
-    const bend = 0.07 * t * t;                              // it leans as it tapers
+    const bend = 0.1 * t * t;                              // it leans as it tapers
     const x = t*LEN;
     for (let j=0;j<RING;j++){
       const ang = (j/RING)*Math.PI*2;
@@ -1870,12 +1870,12 @@ function pointedPepper(color){
   const body = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(
     {color, roughness:0.22, metalness:0.04, envMap:ENVMAP, envMapIntensity:1.1}));
   body.castShadow = true; g.add(body);
-  const calyx = new THREE.Mesh(new THREE.SphereGeometry(0.055, 9, 6, 0, 6.3, 0, 1.2),
+  const calyx = new THREE.Mesh(new THREE.SphereGeometry(0.078, 9, 6, 0, 6.3, 0, 1.2),
                                M.plastic(0x4a7a2e, 0.7));
   calyx.scale.set(0.62, 1, 1); calyx.rotation.z = Math.PI/2;
   calyx.position.x = 0.004; g.add(calyx);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.016,0.075,7), M.plastic(0x44702a,0.72));
-  stem.rotation.z = Math.PI/2 + 0.2; stem.position.set(-0.038, 0.006, 0); g.add(stem);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.021,0.1,7), M.plastic(0x44702a,0.72));
+  stem.rotation.z = Math.PI/2 + 0.2; stem.position.set(-0.052, 0.008, 0); g.add(stem);
   return g;
 }
 const pepperMesh = pointedPepper;
@@ -2440,7 +2440,7 @@ function buildScara(v){
   /* ---------------- neighbouring cells ----------------
      Both arms are driven by the same two-link solve as the main cell, so the
      torch actually sits on the seam and the gripper actually sits on the box. */
-  const SH_Y = 0.72, UPL = 1.18, FRL = 0.96, TOOL_DROP = 0.64;
+  const SH_Y = 0.72, UPL = 1.18, FRL = 0.96, TOOL_DROP = 0.695;
   const _ik = new THREE.Vector3();
   function driveSixAxis(api, wx, wy, wz){
     _ik.set(wx, wy + TOOL_DROP, wz);
@@ -2495,12 +2495,17 @@ function buildScara(v){
   }
 
   // --- welding: a torch running a seam on a part in a jig ---
-  const weld = sixAxis(0x2f6fd0); weld.group.position.set(9.9, 0, -0.75);
-  weld.group.rotation.y = -0.25; s.add(weld.group);
-  const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.055,0.4,10), M.metal(0x9aa3b4,0.3));
+  const weldPed = new THREE.Mesh(new THREE.CylinderGeometry(0.46,0.54,0.55,18), M.paint(0x3b4250,0.5));
+  weldPed.position.set(10.3, 0.275, -0.55); weldPed.castShadow = true; s.add(weldPed);
+  const weld = sixAxis(0x2f6fd0); weld.group.position.set(10.3, 0.55, -0.55); s.add(weld.group);
+  const torch = new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.06,0.4,10), M.metal(0x9aa3b4,0.3));
   torch.position.y = 0.2; weld.tool.add(torch);
-  const torchTip = new THREE.Mesh(new THREE.CylinderGeometry(0.016,0.026,0.07,8), M.metal(0xc8905a,0.3));
+  const torchTip = new THREE.Mesh(new THREE.CylinderGeometry(0.017,0.028,0.07,8), M.metal(0xc8905a,0.3));
   torchTip.position.y = 0.42; weld.tool.add(torchTip);
+  const torchHose = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.5,8), M.plastic(0x1b1e24,0.6));
+  torchHose.position.set(0, 0.06, -0.22); torchHose.rotation.x = 1.1; weld.tool.add(torchHose);
+  const wireSpool = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.16,16), M.paint(0x2f6fd0,0.4));
+  wireSpool.rotation.z = Math.PI/2; wireSpool.position.set(10.3, 1.5, -1.0); s.add(wireSpool);
   const jigT = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.1,1.15), M.metal(0x6b7383,0.4));
   jigT.position.set(10.3, 0.86, 0.75); jigT.castShadow = true; s.add(jigT);
   [[-0.82,-0.44],[0.82,-0.44],[-0.82,0.44],[0.82,0.44]].forEach(([lx,lz])=>{
@@ -2528,29 +2533,35 @@ function buildScara(v){
   const sparks = new THREE.Points(spkGeo, new THREE.PointsMaterial({map:dotTexture(),
     color:0xffc46a, size:0.1, transparent:true, opacity:0.9, depthWrite:false}));
   s.add(sparks);
-  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3),
-    new THREE.MeshBasicMaterial({color:0x8a3a2a, transparent:true, opacity:0.32, side:THREE.DoubleSide}));
-  curtain.position.set(10.0, 1.15, -2.85); s.add(curtain);
+  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.85),
+    new THREE.MeshBasicMaterial({color:0xa8442c, transparent:true, opacity:0.22, side:THREE.DoubleSide}));
+  curtain.position.set(10.3, 1.1, -2.6); s.add(curtain);
+  const curRail = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.07, 0.07), M.metal(0x7c8597,0.4));
+  curRail.position.set(10.3, 2.06, -2.6); s.add(curRail);
+  [-1.85, 1.85].forEach(cx=>{
+    const cp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 0.08), M.metal(0x7c8597,0.4));
+    cp.position.set(10.3+cx, 1.05, -2.6); s.add(cp);
+  });
 
   /* ---------------- peppers ---------------- */
   const PEPPER_MAT = {};
   CLASSES.forEach(c=> PEPPER_MAT[c.name] = new THREE.MeshStandardMaterial(
     {color:c.col, roughness:0.22, metalness:0.04, envMap:ENVMAP, envMapIntensity:1.1}));
-  const POOL = 16, items = [];
+  const POOL = 30, items = [];
   for (let i=0;i<POOL;i++){
     const cls = CLASSES[(Math.random()*3)|0];
     const m = pointedPepper(cls.col);
     m.children[0].material = PEPPER_MAT[cls.name];
     m.visible = false; s.add(m);
-    items.push({mesh:m, cls, x:-99, y:BY+0.22, z:0, vx:0, vy:0, vz:0, r:0.125,
+    items.push({mesh:m, cls, x:-99, y:BY+0.22, z:0, vx:0, vy:0, vz:0, r:0.17,
                 yaw:rnd(-0.3,0.3), roll:rnd(-0.3,0.3), spin:rnd(0,6), still:0, asleep:false,
                 state:'idle', seen:false, label:null, host:null, shrink:0});
   }
   for (let i=0;i<15;i++){
     const colI = i % 5, row = (i/5)|0;
     const cls = CLASSES[i % CLASSES.length];
-    const px = -0.76 + colI*0.38 + rnd(-0.05,0.05);
-    const pz = -0.42 + row*0.42 + rnd(-0.06,0.06);
+    const px = -0.74 + colI*0.37 + rnd(-0.04,0.04);
+    const pz = -0.44 + row*0.44 + rnd(-0.05,0.05);
     const pep = pointedPepper(cls.col);
     pep.position.set(px, BY + 0.62 - Math.sin(-TILT)*px, pz);
     pep.rotation.set(rnd(-0.3,0.3), rnd(0,6.3), rnd(-0.12,0.12));
@@ -2617,7 +2628,10 @@ function buildScara(v){
   let mode = 'wait', held = null, mt = 0, grip = 1, target = null;
   const PICK_X = 0.55;
   v.__crates = crates;
-  v.__placed = 0;
+  v.__placed = 0; v.__spawned = 0;
+  v.__pal = {arm: pal, box: flyBox};
+  v.__weld = {arm: weld, seam: [SEAM_X0, SEAM_X1, SEAM_Y, SEAM_Z],
+                      fk: {SH_Y, UPL, FRL, TOOL_DROP}};
   v.layout = {scara:[BX,BZ], L1, L2, armY:ARM_Y, crates:CLASSES.map(c=>[c.x,CRATE_Z]),
               pick:[PICK_X,0], grab:GRAB, drop:DROP};
 
@@ -2639,10 +2653,10 @@ function buildScara(v){
         const cls = CLASSES[(Math.random()*3)|0];
         f.cls = cls;
         f.mesh.children[0].material = PEPPER_MAT[cls.name];
-        f.x = BELT_X0 - 0.2; f.z = rnd(-0.34,0.34); f.y = BY + 0.15;
+        f.x = BELT_X0 - 0.2; f.z = rnd(-0.3,0.3); f.y = BY + 0.18;
         f.vx = f.vy = f.vz = 0; f.still = 0; f.asleep = false;
         f.yaw = rnd(-0.5,0.5); f.roll = rnd(-1,1); f.seen = false; f.state = 'belt';
-        f.mesh.visible = true; f.mesh.scale.setScalar(1);
+        f.mesh.visible = true; f.mesh.scale.setScalar(1); v.__spawned++;
       }
     }
 
@@ -2714,7 +2728,7 @@ function buildScara(v){
         held.mesh.rotation.set(rnd(-0.25,0.25), rnd(0,6.3), rnd(-0.2,0.2));
         for (const o of target.held){ o.asleep = false; o.still = 0; }
         target.held.push(held); target.n++; v.__placed++;
-        if (target.held.length > 7) retire(target.held.shift());
+        if (target.held.length > 6) retire(target.held.shift());
         held = null;
       }
       if (mt > 0.22){ mode='wait'; mt=0; }
@@ -2725,7 +2739,7 @@ function buildScara(v){
     P.z = damp(P.z, TGT.z, 10, dt);
     poseArm();
     fingers.forEach(f=>{
-      f.m.position.x = damp(f.m.position.x, f.sg*lerp(0.052, 0.115, grip), 12, dt);
+      f.m.position.x = damp(f.m.position.x, f.sg*lerp(0.072, 0.14, grip), 12, dt);
     });
 
     for (const c of crates) if (c.held.length) settleCrate(c, dt);
