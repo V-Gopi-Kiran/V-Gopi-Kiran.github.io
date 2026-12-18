@@ -257,7 +257,7 @@ function frame(now){
   if (paused) { last = now; return; }
   const dt = Math.min((now - last)/1000, 0.05);
   last = now;
-  renderer.shadowMap.needsUpdate = (shadowBeat++ % 3) === 0;
+  shadowBeat++;
 
   // Wipe the whole canvas. three.js caches the clear colour, and some render
   // paths leave GL's actual clear colour dirty (we saw it stuck at opaque
@@ -270,7 +270,9 @@ function frame(now){
   renderer.setScissorTest(true);
 
   const vh = innerHeight;
+  let vIndex = -1;
   for (const v of VIEWS){
+    vIndex++;
     const r = v.el.getBoundingClientRect();
     const on = r.bottom > -40 && r.top < vh + 40 && r.width > 0;
     if (on !== v.visible){ v.visible = on; if (on && v.onVisible) v.onVisible(); }
@@ -291,8 +293,14 @@ function frame(now){
     renderer.setViewport(x, y, w, h);
     renderer.setScissor(x, y, w, h);
     if (v.camera.aspect !== w/h){ v.camera.aspect = w/h; v.camera.updateProjectionMatrix(); }
+    // Each scene owns its own shadow map, and three.js clears needsUpdate on the
+    // first render of the frame — so the flag has to be set per view, or every
+    // scene after the first keeps a stale map. The phase offset spreads the
+    // refreshes over consecutive frames instead of stacking them on one.
+    renderer.shadowMap.needsUpdate = ((shadowBeat + vIndex) % 3) === 0;
     renderer.render(v.scene, v.camera);
   }
+  renderer.shadowMap.needsUpdate = false;
 }
 
 /* project a world point into stage-local CSS pixels (for DOM overlays) */
