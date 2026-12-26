@@ -71,7 +71,7 @@ a{color:inherit}
 
 <!-- ============================ NAV ============================ -->
 <style>
-#nav{position:fixed;top:0;left:0;right:0;z-index:40;backdrop-filter:blur(14px);background:linear-gradient(180deg,rgba(10,12,18,.92),rgba(10,12,18,.55) 70%,transparent);border-bottom:1px solid transparent;transition:border-color .3s}
+#nav{position:fixed;top:0;left:0;right:0;z-index:40;background:linear-gradient(180deg,rgba(8,10,16,.97),rgba(8,10,16,.88) 55%,rgba(8,10,16,.62) 80%,transparent);border-bottom:1px solid transparent;transition:border-color .3s}
 #nav.stuck{border-color:var(--line)}
 #nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
 #nav .me{font-weight:600;font-size:14.5px;letter-spacing:.2px}
@@ -162,7 +162,7 @@ a{color:inherit}
 .chapter:nth-of-type(even) .wrap{grid-template-columns:1fr 1.62fr}
 .chapter:nth-of-type(even) .stage{order:2}
 .stage{position:relative;height:min(80vh,760px);border-radius:26px;background:rgba(255,255,255,.012)}
-.stage .mask{position:absolute;inset:0;border-radius:26px;pointer-events:none;clip-path:inset(0);box-shadow:0 0 0 600px var(--page),inset 0 0 0 1px rgba(160,190,240,.14)}
+.stage .mask{position:absolute;inset:0;border-radius:26px;pointer-events:none;clip-path:inset(-3px);box-shadow:0 0 0 600px var(--page),inset 0 0 0 1px rgba(160,190,240,.14)}
 .stage .grab{position:absolute;inset:0;cursor:grab;touch-action:pan-y}
 .stage .grab:active{cursor:grabbing}
 /* HUD */
@@ -532,7 +532,7 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=73"></script>
-<script src="scenes.js?v=73"></script>
+<script src="engine.js?v=74"></script>
+<script src="scenes.js?v=74"></script>
 </body>
 </html>
