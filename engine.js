@@ -297,6 +297,12 @@ function warmScenes(){
 let last = performance.now(), paused = false;
 document.addEventListener('visibilitychange', ()=> paused = document.hidden);
 
+/* While the page is actually moving, the eye is on the scroll, not on a
+   shadow edge or a monitor feed. Both are deferred until it settles, which is
+   where the frame budget is tightest. */
+let lastScrollAt = -1e9;
+addEventListener('scroll', ()=>{ lastScrollAt = performance.now(); }, {passive:true});
+
 let shadowBeat = 0, costAcc = 0, costN = 0;
 function frame(now){
   requestAnimationFrame(frame);
@@ -333,6 +339,7 @@ function frame(now){
   renderer.setScissorTest(true);
 
   const vh = innerHeight;
+  const moving = (now - lastScrollAt) < 220;
   let vIndex = -1;
   for (const v of VIEWS){
     vIndex++;
@@ -353,7 +360,7 @@ function frame(now){
     if (v.update) v.update(v.t, dt, v.progress);
     placeCamera(v);
     // a view may render its own off-screen passes first (camera feeds on a monitor)
-    if (v.offscreen) v.offscreen(renderer);
+    if (v.offscreen && !moving) v.offscreen(renderer);
 
     const w = Math.round(r.width), h = Math.round(r.height);
     const x = Math.round(r.left), y = Math.round(vh - r.bottom);
@@ -367,7 +374,8 @@ function frame(now){
     // stage that is only a sliver on screen keeps the map it already has: the
     // shadow pass redraws every caster and is the most expensive thing a
     // half-scrolled scene does.
-    renderer.shadowMap.needsUpdate = v.shown > 0.3 && ((shadowBeat + vIndex) % 3) === 0;
+    renderer.shadowMap.needsUpdate =
+      v.shown > 0.3 && ((shadowBeat + vIndex) % (moving ? 12 : 4)) === 0;
     renderer.render(v.scene, v.camera);
   }
   renderer.shadowMap.needsUpdate = false;
