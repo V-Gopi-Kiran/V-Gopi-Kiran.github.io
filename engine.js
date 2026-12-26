@@ -412,7 +412,7 @@ function initChrome(){
   document.querySelectorAll('section[id]').forEach(s=> spy.observe(s));
 
   addEventListener('scroll', ()=> nav.classList.toggle('stuck', scrollY > 30), {passive:true});
-  // initSectionSnap();   // snapping parked while we debug the scenes — plain scrolling for now
+  initSectionSnap();
 }
 
 /* One flick = exactly one section, and it has to feel immediate.
@@ -476,7 +476,7 @@ function initSectionSnap(){
     if (innerWidth <= 980) return;          // stacked layout scrolls normally
     if (e.ctrlKey) return;                  // pinch-zoom
     if (e.target.closest){
-      if (e.target.closest('#pubs, #more, footer')) return;
+      if (e.target.closest('#tools, #pubs, #more, #offduty, footer')) return;
       const panel = e.target.closest('.copy');
       if (panel && panel.scrollHeight > panel.clientHeight + 2) return;
     }
