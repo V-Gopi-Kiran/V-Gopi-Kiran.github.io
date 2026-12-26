@@ -324,8 +324,11 @@ function frame(now){
     // Each scene owns its own shadow map, and three.js clears needsUpdate on the
     // first render of the frame — so the flag has to be set per view, or every
     // scene after the first keeps a stale map. The phase offset spreads the
-    // refreshes over consecutive frames instead of stacking them on one.
-    renderer.shadowMap.needsUpdate = ((shadowBeat + vIndex) % 3) === 0;
+    // refreshes over consecutive frames instead of stacking them on one, and a
+    // stage that is only a sliver on screen keeps the map it already has: the
+    // shadow pass redraws every caster and is the most expensive thing a
+    // half-scrolled scene does.
+    renderer.shadowMap.needsUpdate = v.shown > 0.3 && ((shadowBeat + vIndex) % 3) === 0;
     renderer.render(v.scene, v.camera);
   }
   renderer.shadowMap.needsUpdate = false;
