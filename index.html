@@ -556,17 +556,8 @@ a{color:inherit}
 .four .shot svg{width:40px;height:40px;fill:none;stroke:var(--faint);stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
 .four .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
-  opacity:0;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
-.four .shot img:first-child{opacity:1}
+  transition:transform .5s cubic-bezier(.2,.7,.2,1)}
 .four article:hover .shot img{transform:scale(1.045)}
-/* each tile cycles its own photos, on its own clock so they never switch together */
-.four .shot.n3 img{animation:cyc3 13.5s infinite}
-.four .shot.n3 img:nth-child(2){animation-delay:-4.5s}
-.four .shot.n3 img:nth-child(3){animation-delay:-9s}
-.four .shot.n2 img{animation:cyc2 11s infinite}
-.four .shot.n2 img:nth-child(2){animation-delay:-5.5s}
-@keyframes cyc3{0%,26.6%{opacity:1}33.3%,93.3%{opacity:0}100%{opacity:1}}
-@keyframes cyc2{0%,41.8%{opacity:1}50%,91.8%{opacity:0}100%{opacity:1}}
 .four .txt{padding:15px 17px 19px}
 .four h3{margin:0 0 7px;font-size:16.5px;letter-spacing:-.2px}
 .four p{margin:0;font-size:13.2px;line-height:1.65;color:var(--dim)}
@@ -644,7 +635,7 @@ a{color:inherit}
   </div>
   <div class="four reveal">
     <article data-slot="art">
-<div class="shot n3"><img src="art-bay.jpg" alt="Acrylic painting of limestone karsts rising out of turquoise water" loading="lazy"><img src="art-palms.jpg" alt="Acrylic painting of palm trees against a purple and orange sunset" loading="lazy"><img src="art-face.jpg" alt="Acrylic portrait of a face split into warm and cool colour fields" loading="lazy"></div>
+<div class="shot"><img src="art-bay.jpg" alt="Acrylic painting of limestone karsts rising out of turquoise water" loading="lazy"></div>
       <div class="txt"><h3>Art</h3><p>Painting, usually after a screen has been in front of me too long.</p></div>
     </article>
     <article data-slot="basketball">
@@ -652,11 +643,11 @@ a{color:inherit}
       <div class="txt"><h3>Basketball</h3><p>Six-plus years for my home university. Still the first thing I look for in a new city.</p></div>
     </article>
     <article data-slot="cooking">
-<div class="shot n3"><img src="food-shawarma.jpg" alt="Plate of shawarma chicken with yellow rice, cucumber salad and garlic sauce" loading="lazy"><img src="food-wraps.jpg" alt="Two toasted shawarma wraps with dips and a lemon half" loading="lazy"><img src="food-rice.jpg" alt="Spiced chicken with rice, green beans, jalapeños and cucumber" loading="lazy"></div>
+<div class="shot"><img src="food-shawarma.jpg" alt="Plate of shawarma chicken with yellow rice, cucumber salad and garlic sauce" loading="lazy"></div>
       <div class="txt"><h3>Cooking</h3><p>For a crowd, ideally. Shawarma and biryani are the two I get asked for.</p></div>
     </article>
     <article data-slot="cars">
-<div class="shot n2"><img src="cars-japan.jpg" alt="Standing beside a white Supra and other JDM cars in a Japanese car park" loading="lazy" style="object-position:50% 42%"><img src="cars-autoworld.jpg" alt="Standing among Ferraris at the Autoworld museum" loading="lazy" style="object-position:50% 58%"></div>
+<div class="shot"><img src="cars-autoworld.jpg" alt="Standing among Ferraris at the Autoworld museum" loading="lazy" style="object-position:50% 58%"></div>
       <div class="txt"><h3>Cars</h3><p>Formula 1 every race weekend, and a long-running weakness for anything with a good engine.</p></div>
     </article>
   </div>
@@ -679,8 +670,8 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=84"></script>
-<script src="scenes.js?v=84"></script>
+<script src="engine.js?v=85"></script>
+<script src="scenes.js?v=85"></script>
 <script>
 /* Get in touch: a small menu rather than a bare mailto, so the phone numbers
    and the CV are one click away too. */
