@@ -3717,4 +3717,5 @@ if (typeof THREE === 'undefined' || !initRenderer()){
     if (stage && fn) addView(stage, fn);
   });
   requestAnimationFrame(frame);
+  warmScenes();
 }

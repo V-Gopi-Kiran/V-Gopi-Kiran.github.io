@@ -253,6 +253,45 @@ function placeCamera(v){
 }
 
 /* =====================================================================
+   WARM-UP
+
+   The first time a scene is drawn, the driver compiles every shader it uses,
+   links the programs and uploads the textures. Left alone that bill arrives
+   mid-scroll, as a stall of a few hundred milliseconds exactly when the reader
+   is moving — which is what makes a scrolling page feel broken rather than
+   merely slow. Paying it here, one scene per idle slot while they are still on
+   the hero, puts it somewhere nobody feels it.
+   ===================================================================== */
+function warmScenes(){
+  if (!renderer || !VIEWS.length) return;
+  const queue = VIEWS.slice();
+  const rt = new THREE.WebGLRenderTarget(16, 16);
+  const idle = window.requestIdleCallback
+    ? (fn, o)=> requestIdleCallback(fn, o)
+    : (fn)=> setTimeout(fn, 260);
+  const step = ()=>{
+    const v = queue.shift();
+    if (!v){ rt.dispose(); return; }
+    if (!v.visible){
+      // compile() walks the whole scene, including anything the camera cannot
+      // currently see; the tiny render then covers the depth programs that the
+      // shadow pass needs, which compile() does not touch.
+      try { renderer.compile(v.scene, v.camera); } catch(e){}
+      try {
+        renderer.setScissorTest(false);
+        renderer.setRenderTarget(rt);
+        renderer.shadowMap.needsUpdate = true;
+        renderer.render(v.scene, v.camera);
+        renderer.setRenderTarget(null);
+        renderer.setScissorTest(true);
+      } catch(e){ renderer.setRenderTarget(null); renderer.setScissorTest(true); }
+    }
+    idle(step, {timeout: 900});
+  };
+  idle(step, {timeout: 1500});
+}
+
+/* =====================================================================
    LOOP
    ===================================================================== */
 let last = performance.now(), paused = false;
