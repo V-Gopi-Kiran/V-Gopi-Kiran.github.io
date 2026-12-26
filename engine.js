@@ -374,8 +374,11 @@ function frame(now){
     // stage that is only a sliver on screen keeps the map it already has: the
     // shadow pass redraws every caster and is the most expensive thing a
     // half-scrolled scene does.
-    renderer.shadowMap.needsUpdate =
-      v.shown > 0.3 && ((shadowBeat + vIndex) % (moving ? 12 : 4)) === 0;
+    // A scene can opt out of both savings when something in it moves fast
+    // enough that a stale shadow shows.
+    renderer.shadowMap.needsUpdate = v.liveShadows
+      ? ((shadowBeat + vIndex) % 3) === 0
+      : v.shown > 0.3 && ((shadowBeat + vIndex) % (moving ? 12 : 4)) === 0;
     renderer.render(v.scene, v.camera);
   }
   renderer.shadowMap.needsUpdate = false;

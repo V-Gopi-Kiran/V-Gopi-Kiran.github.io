@@ -349,6 +349,10 @@ function skyTexture(){
    ===================================================================== */
 function buildVineyard(v){
   const s = v.scene;
+  // The UGV crosses the frame quickly and throws a long shadow, so a shadow
+  // map held back even a few frames reads as the shadow sliding off the
+  // vehicle. This one keeps refreshing at full rate whatever else is going on.
+  v.liveShadows = true;
   s.background = vGradient([[0,'#1a1726'],[0.38,'#3b2a3d'],[0.68,'#8a5340'],[0.88,'#d08a4e'],[1,'#f0b065']]);
   s.fog = new THREE.Fog(0x5d4248, 28, 84);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(230, 40, 24),
