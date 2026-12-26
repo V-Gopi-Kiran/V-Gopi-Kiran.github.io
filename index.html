@@ -80,7 +80,25 @@ a{color:inherit}
 #nav a{text-decoration:none;transition:color .2s}
 #nav a:hover,#nav a.on{color:var(--ink)}
 #nav .mail{font-size:12.5px;border:1px solid var(--line);padding:8px 14px;border-radius:10px;text-decoration:none;transition:border-color .2s,color .2s}
-#nav .mail:hover{border-color:var(--accent);color:var(--accent)}
+#nav .mail:hover,#nav .reach.open .mail{border-color:var(--accent);color:var(--accent)}
+#nav .reach{position:relative}
+#nav .reach .card{position:absolute;top:calc(100% + 10px);right:0;min-width:286px;padding:6px;
+  background:#0c1018;border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 18px 46px rgba(0,0,0,.6);z-index:50;
+  opacity:0;transform:translateY(-6px);transition:opacity .16s ease,transform .16s ease}
+#nav .reach.open .card{opacity:1;transform:none}
+#nav .reach .card a{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;
+  text-decoration:none;color:var(--dim);font-size:12.5px;line-height:1;transition:background .15s,color .15s}
+#nav .reach .card a:hover{background:rgba(127,216,255,.09);color:var(--ink)}
+#nav .reach .card a span{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px;letter-spacing:.1px}
+#nav .reach .card svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+#nav .reach .card svg.fill{fill:currentColor;stroke:none}
+#nav .reach .card svg.flag{width:19px;height:13px;border-radius:2px;stroke:none;
+  outline:1px solid rgba(255,255,255,.16);outline-offset:-1px}
+#nav .reach .card .cv{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 9px 9px;
+  padding-top:11px;color:var(--accent)}
+@media (max-width:860px){#nav .reach .card{min-width:0;width:min(84vw,286px)}}
 @media (max-width:900px){#nav ul{display:none}}
 </style>
 <nav id="nav"><div class="wrap">
@@ -94,7 +112,26 @@ a{color:inherit}
     <li><a href="#pubs">Papers</a></li>
     <li><a href="#more">More</a></li>
   </ul>
-  <a class="mail" href="mailto:gopikiran.vadlapudi@gmail.com">Get in touch</a>
+  <div class="reach">
+    <button class="mail" id="reachbtn" aria-expanded="false" aria-controls="reachmenu">Get in touch</button>
+    <div class="card" id="reachmenu" role="menu" hidden>
+      <a role="menuitem" href="mailto:gopikiran.vadlapudi@gmail.com">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.4"/><path d="M3 7l9 6.2L21 7"/></svg>
+        <span>gopikiran.vadlapudi@gmail.com</span></a>
+      <a role="menuitem" href="https://www.linkedin.com/in/v-gopi-kiran" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><path d="M4.6 3a1.9 1.9 0 100 3.8 1.9 1.9 0 000-3.8zM3 8.6h3.2V21H3zM9 8.6h3.1v1.7h.05c.43-.8 1.5-1.65 3.05-1.65 3.26 0 3.86 2.1 3.86 4.84V21h-3.2v-5.8c0-1.38-.02-3.16-1.95-3.16-1.95 0-2.25 1.5-2.25 3.06V21H9z"/></svg>
+        <span>linkedin.com/in/v-gopi-kiran</span></a>
+      <a role="menuitem" href="tel:+31685307795">
+        <svg viewBox="0 0 24 16" aria-hidden="true" class="flag"><rect width="24" height="16" fill="#21468b"/><rect width="24" height="10.67" fill="#fff"/><rect width="24" height="5.33" fill="#ae1c28"/></svg>
+        <span>+31 6 85307795</span></a>
+      <a role="menuitem" href="tel:+919980368303">
+        <svg viewBox="0 0 24 16" aria-hidden="true" class="flag"><rect width="24" height="16" fill="#138808"/><rect width="24" height="10.67" fill="#fff"/><rect width="24" height="5.33" fill="#ff9933"/><circle cx="12" cy="8" r="2.1" fill="none" stroke="#1d2a7a" stroke-width="1.5"/><circle cx="12" cy="8" r="0.5" fill="#1d2a7a"/></svg>
+        <span>+91 99803 68303</span></a>
+      <a role="menuitem" class="cv" href="Gopi%20Kiran%20Vadlapudi%20-%20CV.pdf" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11"/><path d="M7.6 10.4L12 14.8l4.4-4.4"/><path d="M4.5 18.5h15"/></svg>
+        <span>Download CV</span></a>
+    </div>
+  </div>
 </div></nav>
 
 <!-- ============================ HERO ============================ -->
@@ -532,7 +569,31 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=77"></script>
-<script src="scenes.js?v=77"></script>
+<script src="engine.js?v=78"></script>
+<script src="scenes.js?v=78"></script>
+<script>
+/* Get in touch: a small menu rather than a bare mailto, so the phone numbers
+   and the CV are one click away too. */
+(function(){
+  const wrap = document.querySelector('#nav .reach');
+  if (!wrap) return;
+  const btn = document.getElementById('reachbtn'), menu = document.getElementById('reachmenu');
+  let open = false;
+  function set(next){
+    if (next === open) return;
+    open = next;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open){ menu.hidden = false; requestAnimationFrame(()=> wrap.classList.add('open')); }
+    else {
+      wrap.classList.remove('open');
+      setTimeout(()=>{ if (!open) menu.hidden = true; }, 180);
+    }
+  }
+  btn.addEventListener('click', e=>{ e.stopPropagation(); set(!open); });
+  document.addEventListener('click', e=>{ if (open && !wrap.contains(e.target)) set(false); });
+  addEventListener('keydown', e=>{ if (e.key === 'Escape' && open){ set(false); btn.focus(); } });
+  menu.addEventListener('click', e=>{ if (e.target.closest('a')) set(false); });
+})();
+</script>
 </body>
 </html>
