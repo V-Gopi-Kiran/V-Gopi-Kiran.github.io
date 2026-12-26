@@ -49,6 +49,15 @@
 :root{--page:#05070b;--ink:#f2f6ff;--dim:#a9b7d4;--faint:#6b789a;--line:rgba(150,175,230,.18);--card:rgba(17,22,36,.6);--panel:#0c1017;--accent:#7fd8ff}
 *{box-sizing:border-box}
 html{background:var(--page);scroll-behavior:smooth;scroll-padding-top:0}
+/* Snapping is the browser's job, not ours: it owns the wheel, the trackpad's
+   coast and the keyboard, so nothing can stall or overshoot. 'proximity'
+   settles onto a chapter when you come to rest near one and leaves a long
+   scroll alone. Only the hero and the chapters are snap points; everything
+   below them is for reading and scrolls plainly. */
+@media (min-width:981px) and (prefers-reduced-motion:no-preference){
+  html{scroll-snap-type:y proximity}
+  #hero,.chapter{scroll-snap-align:center;scroll-snap-stop:normal}
+}
 body{margin:0;background:transparent;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
@@ -670,8 +679,8 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=87"></script>
-<script src="scenes.js?v=87"></script>
+<script src="engine.js?v=88"></script>
+<script src="scenes.js?v=88"></script>
 <script>
 /* Get in touch: a small menu rather than a bare mailto, so the phone numbers
    and the CV are one click away too. */
