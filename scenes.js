@@ -1568,16 +1568,21 @@ function buildFold(v){
      monitor are this frame's view from each camera */
   let feedTick = 0;
   v.offscreen = (renderer)=>{
+    // One feed per pass, and none at all while the stage is still sliding in:
+    // three monitor feeds a frame cost more than the room itself.
+    if (v.shown < 0.45) return;
     feedTick++;
-    if (feedTick % 2) return;                 // every other frame is plenty
+    if (feedTick % 2) return;
+    const f = feeds[(feedTick >> 1) % feeds.length];
+    const shadows = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = false;
     renderer.setScissorTest(false);
-    for (const f of feeds){
-      renderer.setRenderTarget(f.rt);
-      renderer.clear();
-      renderer.render(s, f.cam);
-    }
+    renderer.setRenderTarget(f.rt);
+    renderer.clear();
+    renderer.render(s, f.cam);
     renderer.setRenderTarget(null);
     renderer.setScissorTest(true);
+    renderer.shadowMap.enabled = shadows;
   };
 
   /* ---------------- cloth ---------------- */
@@ -3115,8 +3120,10 @@ function buildScara(v){
   /* the two feeds on the operator monitor */
   let feedTick = 0;
   v.offscreen = (renderer)=>{
-    // one feed per pass, alternating: a second full render of the cell every
-    // frame is what the monitor would otherwise cost
+    // one feed per pass, alternating, and nothing while the stage is still
+    // sliding in: a second full render of the cell every frame is what the
+    // monitor would otherwise cost
+    if (v.shown < 0.45) return;
     feedTick++;
     if (feedTick % 2) return;
     const f = feeds[(feedTick >> 1) % feeds.length];

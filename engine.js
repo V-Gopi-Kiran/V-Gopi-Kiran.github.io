@@ -14,6 +14,10 @@ const rnd   = (a,b)=> a+Math.random()*(b-a);
 
 let RENDER_OK = true;
 let renderer, ENVMAP;
+/* Render resolution adapts to the machine: a laptop on battery and a desktop
+   with a real GPU get the same frame rate, one just gets fewer pixels. */
+const DPR_CAP = Math.min(devicePixelRatio || 1, 1.5);
+let dprScale = 1;
 const VIEWS = [];
 
 /* ---------- renderer ---------- */
@@ -23,7 +27,7 @@ function initRenderer(){
     renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
   } catch(e){ return false; }
   if (!renderer || !renderer.getContext()) return false;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(DPR_CAP);
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true;
@@ -37,7 +41,10 @@ function initRenderer(){
   renderer.setScissorTest(true);
   _p = new THREE.Vector3();
   ENVMAP = buildEnv();
-  addEventListener('resize', ()=> renderer.setSize(innerWidth, innerHeight, false));
+  addEventListener('resize', ()=>{
+    renderer.setPixelRatio(DPR_CAP * dprScale);
+    renderer.setSize(innerWidth, innerHeight, false);
+  });
   return true;
 }
 
@@ -251,13 +258,30 @@ function placeCamera(v){
 let last = performance.now(), paused = false;
 document.addEventListener('visibilitychange', ()=> paused = document.hidden);
 
-let shadowBeat = 0;
+let shadowBeat = 0, costAcc = 0, costN = 0;
 function frame(now){
   requestAnimationFrame(frame);
   if (paused) { last = now; return; }
-  const dt = Math.min((now - last)/1000, 0.05);
+  const raw = now - last;
+  const dt = Math.min(raw/1000, 0.05);
   last = now;
   shadowBeat++;
+
+  // Watch the real frame time and trade pixels for smoothness. Scrolling is
+  // what suffers first when a frame runs long, because the page scrolls on the
+  // compositor while this canvas is redrawn here.
+  costAcc += Math.min(raw, 100); costN++;
+  if (costN >= 36){
+    const avg = costAcc / costN; costAcc = 0; costN = 0;
+    let next = dprScale;
+    if (avg > 22) next = Math.max(0.7, dprScale - 0.15);
+    else if (avg < 13) next = Math.min(1, dprScale + 0.1);
+    if (Math.abs(next - dprScale) > 0.01){
+      dprScale = next;
+      renderer.setPixelRatio(DPR_CAP * dprScale);
+      renderer.setSize(innerWidth, innerHeight, false);
+    }
+  }
 
   // Wipe the whole canvas. three.js caches the clear colour, and some render
   // paths leave GL's actual clear colour dirty (we saw it stuck at opaque
@@ -274,9 +298,13 @@ function frame(now){
   for (const v of VIEWS){
     vIndex++;
     const r = v.el.getBoundingClientRect();
-    const on = r.bottom > -40 && r.top < vh + 40 && r.width > 0;
+    // No slack: a stage whose last pixel has left the viewport costs a full
+    // scene render for nothing, and that was happening on every scroll.
+    const on = r.bottom > 0 && r.top < vh && r.width > 0;
     if (on !== v.visible){ v.visible = on; if (on && v.onVisible) v.onVisible(); }
     if (!on) continue;
+    // how much of the stage is actually on screen, for work that can wait
+    v.shown = r.height ? (Math.min(r.bottom, vh) - Math.max(r.top, 0)) / r.height : 0;
 
     // 0 at entry, 1 when the stage has travelled a full viewport
     v.progress = clamp((vh - r.top) / (vh + r.height), 0, 1);
