@@ -433,8 +433,8 @@ function initSectionSnap(){
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const GLIDE  = 460;   // ms of travel — short enough to read as a response
   const SETTLE = 140;   // ms after landing, to eat the tail of the same flick
-  const QUIET  = 240;   // a gap this long means they let go and flicked again
-  let lastWheel = 0, freeAt = 0, raf = 0;
+  const QUIET  = 240;   // a gap this long means they let go and started again
+  let lastWheel = 0, lastMag = 0, freeAt = 0, raf = 0;
 
   const centreOf = el => {
     const r = el.getBoundingClientRect();
@@ -490,10 +490,14 @@ function initSectionSnap(){
 
     e.preventDefault();                     // from here the wheel belongs to us
     const now = performance.now();
-    const gap = now - lastWheel;
-    lastWheel = now;
+    const gap = now - lastWheel, mag = Math.abs(e.deltaY), prev = lastMag;
+    lastWheel = now; lastMag = mag;
     if (now < freeAt) return;               // mid-glide, or settling after one
-    if (gap < QUIET) return;                // same flick, still running
+    // Two things look alike here: a hand still turning the wheel, and the tail of
+    // a flick coasting on its own. A coasting tail only ever loses strength, so a
+    // push that holds or gains is the hand — and that keeps scrolling alive instead
+    // of freezing the page until they stop.
+    if (gap < QUIET && (mag < 4 || mag < prev)) return;
     glideTo(sections[next]);
   }, {passive:false});
 }
