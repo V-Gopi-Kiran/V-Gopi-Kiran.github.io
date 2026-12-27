@@ -409,7 +409,9 @@ function initChrome(){
       links.forEach(a=> a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
     });
   }, {rootMargin:'-45% 0px -50% 0px'});
-  document.querySelectorAll('section[id]').forEach(s=> spy.observe(s));
+  // the hero is watched too, so coming back to the top clears the lit link
+  // instead of leaving the last section glowing
+  document.querySelectorAll('#hero, section[id]').forEach(s=> spy.observe(s));
 
   addEventListener('scroll', ()=> nav.classList.toggle('stuck', scrollY > 30), {passive:true});
   // snapping is done in CSS now (scroll-snap-type); the JS version fought the wheel
