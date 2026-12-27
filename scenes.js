@@ -1208,6 +1208,9 @@ function so101(flip){
 
 function buildFold(v){
   const s = v.scene;
+  // the cloth changes shape every frame, so its shadow has to be redrawn every
+  // frame too — measured at 0.3 ms on this scene, which is nothing
+  v.liveShadows = 1;
   s.background = vGradient([[0,'#aeb6c0'],[0.55,'#c2c8cf'],[1,'#d2d6da']]);
   studio(s, {keyPos:[3,5,3], keyColor:0xffffff, keyI:1.55, sky:0xcddcf7, ground:0x262a33,
              hemi:0.42, fillColor:0xa8bfe8, fillI:0.38, shadowSize:4, shadowFar:20});
@@ -1629,7 +1632,10 @@ function buildFold(v){
   // still reads as cloth when the camera drops to table level
   const clothUnder = new THREE.Mesh(cGeo, new THREE.MeshStandardMaterial({
     color:0x8e1109, roughness:0.82, metalness:0.0, side:THREE.DoubleSide,
-    envMap:ENVMAP, envMapIntensity:0.1}));
+    envMap:ENVMAP, envMapIntensity:0.1,
+    // a drop in Y separates the two shells where the sheet lies flat but not
+    // where it stands up, so hold this one behind in depth as well
+    polygonOffset:true, polygonOffsetFactor:3, polygonOffsetUnits:3}));
   clothUnder.position.y = -REST;
   clothUnder.receiveShadow = true; s.add(clothUnder);
 

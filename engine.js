@@ -376,8 +376,12 @@ function frame(now){
     // half-scrolled scene does.
     // A scene can opt out of both savings when something in it moves fast
     // enough that a stale shadow shows.
-    renderer.shadowMap.needsUpdate = v.liveShadows
-      ? ((shadowBeat + vIndex) % 3) === 0
+    // liveShadows is a stride: 1 rebuilds the shadow map every frame, 3 every
+    // third. A scene whose geometry deforms each frame (the cloth) needs 1, or
+    // its shadow lags the thing casting it and the surface appears to crawl.
+    const stride = v.liveShadows === true ? 3 : (v.liveShadows || 0);
+    renderer.shadowMap.needsUpdate = stride
+      ? ((shadowBeat + vIndex) % stride) === 0
       : v.shown > 0.3 && ((shadowBeat + vIndex) % (moving ? 12 : 4)) === 0;
     renderer.render(v.scene, v.camera);
   }

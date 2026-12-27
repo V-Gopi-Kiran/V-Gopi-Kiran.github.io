@@ -123,7 +123,17 @@ a{color:inherit}
 #nav .reach .card .cv{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 9px 9px;
   padding-top:11px;color:var(--accent)}
 @media (max-width:860px){#nav .reach .card{min-width:0;width:min(84vw,286px)}}
-@media (max-width:900px){#nav ul{display:none}}
+@media (max-width:900px){
+  /* the links don't disappear on a phone, they become a strip you can swipe;
+     the brand and Get in touch keep the first row to themselves */
+  #nav .wrap{flex-wrap:wrap;row-gap:6px;height:auto;padding-top:9px;padding-bottom:7px}
+  #hero{padding-top:118px}
+  #nav .me{order:1} #nav .reach{order:2; margin-left:auto}
+  #nav ul{order:3;flex:1 0 100%;gap:16px;overflow-x:auto;padding:1px 0 3px;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #nav ul::-webkit-scrollbar{display:none}
+  #nav ul li{flex:none}
+}
 </style>
 <nav id="nav"><div class="wrap">
   <div class="me">Gopi Kiran Vadlapudi<small>Robotics · Perception · Edge AI</small></div>
@@ -287,6 +297,36 @@ a{color:inherit}
   .chapter:nth-of-type(even) .stage{order:0}
   .stage{height:46vh;min-height:290px}
   .copy{height:auto;overflow:visible;padding:22px 20px 26px}
+}
+/* ---- phones, portrait: a scene wants to be wide, so give it the full width
+        and let the writing run underneath it ---- */
+@media (max-width:620px){
+  #hero{min-height:0;padding:104px 0 54px}
+  #hero .wrap{gap:26px}
+  #hero .cue{position:static;margin-top:26px;padding-left:2px}
+  .stage{height:42vh;min-height:230px;border-radius:20px}
+  .stage .mask{border-radius:20px}
+  .copy{border-radius:18px}
+  .four .shot{aspect-ratio:4/3}
+}
+/* ---- phones, landscape: height is what runs out, not width. Put the scene
+        and its writing side by side again and keep both inside one screen. ---- */
+@media (max-width:980px) and (orientation:landscape) and (max-height:560px){
+  #nav ul{display:none}                       /* the row would eat a third of the screen */
+  #nav{padding:0}
+  #hero{min-height:0;padding:72px 0 30px}
+  #hero .wrap{grid-template-columns:1.1fr .9fr;gap:26px;align-items:center}
+  #hero .snap{width:min(100%,230px);justify-self:end}
+  #hero .cue{position:static;margin-top:16px}
+  .chapter{padding:18px 0 30px}
+  .chapter .wrap,.chapter:nth-of-type(even) .wrap{grid-template-columns:1.35fr 1fr;gap:16px}
+  .chapter:nth-of-type(even) .stage{order:2}
+  .stage{height:78vh;min-height:0}
+  .copy{height:78vh;overflow-y:auto;padding:16px 16px 18px}
+  .copy h2{font-size:clamp(22px,4.4vw,30px)}
+  .four{grid-template-columns:repeat(4,1fr)}
+  .four .shot{aspect-ratio:1/1}
+  .eduRow{grid-template-columns:1.04fr .96fr;gap:20px}
 }
 </style>
 
@@ -702,8 +742,8 @@ footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=90"></script>
-<script src="scenes.js?v=90"></script>
+<script src="engine.js?v=91"></script>
+<script src="scenes.js?v=91"></script>
 <script>
 /* Get in touch: a small menu rather than a bare mailto, so the phone numbers
    and the CV are one click away too. */
