@@ -55,8 +55,12 @@ html{background:var(--page);scroll-behavior:smooth;scroll-padding-top:0}
    scroll alone. Only the hero and the chapters are snap points; everything
    below them is for reading and scrolls plainly. */
 @media (min-width:981px) and (prefers-reduced-motion:no-preference){
-  html{scroll-snap-type:y proximity}
-  #hero,.chapter{scroll-snap-align:center;scroll-snap-stop:normal}
+  /* 'mandatory' is what makes it land exactly on centre rather than near it.
+     Every section below the chapters gets its own snap point too, so a long
+     scroll always has somewhere legal to stop and can never be held back. */
+  html{scroll-snap-type:y mandatory}
+  #hero,.chapter{scroll-snap-align:center}
+  #tools,#pubs,#more,#offduty,footer{scroll-snap-align:start}
 }
 body{margin:0;background:transparent;color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
@@ -85,9 +89,20 @@ a{color:inherit}
 #nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
 #nav .me{font-weight:600;font-size:14.5px;letter-spacing:.2px}
 #nav .me small{display:block;font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--faint);font-weight:400}
-#nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--dim)}
-#nav a{text-decoration:none;transition:color .2s}
-#nav a:hover,#nav a.on{color:var(--ink)}
+#nav ul{display:flex;gap:18px;list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--dim)}
+/* Each link carries its own chapter's accent, so hovering the nav previews the
+   colour you are about to land in; the links without a chapter fall back to the
+   site accent. The lamp under the word lights before the word itself does. */
+#nav ul a{--a:var(--accent);position:relative;text-decoration:none;padding:4px 2px 7px;
+  transition:color .22s ease,text-shadow .22s ease}
+#nav ul a::after{content:'';position:absolute;left:0;right:0;bottom:1px;height:2px;border-radius:2px;
+  background:var(--a);transform:scaleX(0);transform-origin:50% 50%;opacity:0;
+  box-shadow:0 0 10px var(--a),0 0 22px color-mix(in srgb,var(--a) 55%,transparent);
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .22s ease}
+#nav ul a:hover,#nav ul a.on{color:var(--a);text-shadow:0 0 16px color-mix(in srgb,var(--a) 55%,transparent)}
+#nav ul a:hover::after{transform:scaleX(1);opacity:1}
+#nav ul a.on::after{transform:scaleX(1);opacity:.85}
+@media (prefers-reduced-motion:reduce){#nav ul a,#nav ul a::after{transition:none}}
 #nav .mail{font-size:12.5px;border:1px solid var(--line);padding:8px 14px;border-radius:10px;text-decoration:none;transition:border-color .2s,color .2s}
 #nav .mail:hover,#nav .reach.open .mail{border-color:var(--accent);color:var(--accent)}
 #nav .reach{position:relative}
@@ -113,13 +128,14 @@ a{color:inherit}
 <nav id="nav"><div class="wrap">
   <div class="me">Gopi Kiran Vadlapudi<small>Robotics · Perception · Edge AI</small></div>
   <ul>
-    <li><a href="#bullwork">Field</a></li>
-    <li><a href="#degla">Air</a></li>
-    <li><a href="#saxion">Manipulation</a></li>
-    <li><a href="#awl">Industry</a></li>
-    <li><a href="#pomograder">Patent</a></li>
-    <li><a href="#pubs">Papers</a></li>
+    <li><a href="#bullwork"   style="--a:#ffb067">UGVs</a></li>
+    <li><a href="#degla"      style="--a:#ff85a8">UAVs</a></li>
+    <li><a href="#saxion"     style="--a:#b89dff">VLAs</a></li>
+    <li><a href="#awl"        style="--a:#74ecb0">Robot arms</a></li>
+    <li><a href="#pomograder" style="--a:#ff8a7a">Patents</a></li>
+    <li><a href="#pubs">Publications</a></li>
     <li><a href="#more">Education</a></li>
+    <li><a href="#offduty">Hobbies</a></li>
   </ul>
   <div class="reach">
     <button class="mail" id="reachbtn" aria-expanded="false" aria-controls="reachmenu">Get in touch</button>
@@ -136,6 +152,9 @@ a{color:inherit}
       <a role="menuitem" href="tel:+919980368303">
         <svg viewBox="0 0 24 16" aria-hidden="true" class="flag"><rect width="24" height="16" fill="#138808"/><rect width="24" height="10.67" fill="#fff"/><rect width="24" height="5.33" fill="#ff9933"/><circle cx="12" cy="8" r="2.1" fill="none" stroke="#1d2a7a" stroke-width="1.5"/><circle cx="12" cy="8" r="0.5" fill="#1d2a7a"/></svg>
         <span>+91 99803 68303</span></a>
+      <a role="menuitem" href="https://github.com/V-Gopi-Kiran/Gopi-Kiran" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.7-.2.7-.5v-1.8c-2.7.6-3.3-1.3-3.3-1.3-.5-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.5-1.1-4.5-4.9 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.8-2.3 4.6-4.5 4.9.3.3.7 1 .7 1.9v2.8c0 .3.2.6.7.5A9.8 9.8 0 0 0 12 2.2z" fill="currentColor" stroke="none"/></svg>
+        <span>github.com/V-Gopi-Kiran</span></a>
       <a role="menuitem" class="cv" href="Gopi%20Kiran%20Vadlapudi%20-%20CV.pdf" download>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11"/><path d="M7.6 10.4L12 14.8l4.4-4.4"/><path d="M4.5 18.5h15"/></svg>
         <span>Download CV</span></a>
@@ -198,12 +217,18 @@ a{color:inherit}
     </figure>
     <i class="br"></i>
   </div>
-  <div class="cue"><i></i> Scroll <span class="dragcue"><s></s><b></b></span> drag any scene to look around</div>
+  <div class="cue"><span class="dragcue"><s></s><b></b></span> drag any scene to look around</div>
 </div></header>
 
 <!-- ============================ CHAPTERS ============================ -->
 <style>
 .chapter{padding:34px 0}
+@media (min-width:981px){
+  /* A chapter holds the whole viewport, so once it is centred there is no room
+     left for the next one to show below it. */
+  .chapter{min-height:100vh;display:flex;align-items:center;padding:0}
+  .chapter > .wrap{width:100%}
+}
 .chapter .wrap{display:grid;grid-template-columns:1.62fr 1fr;gap:34px;align-items:stretch}
 .chapter:nth-of-type(even) .wrap{grid-template-columns:1fr 1.62fr}
 .chapter:nth-of-type(even) .stage{order:2}
@@ -647,9 +672,9 @@ a{color:inherit}
 <div class="shot"><img src="art-bay.jpg" alt="Acrylic painting of limestone karsts rising out of turquoise water" loading="lazy"></div>
       <div class="txt"><h3>Art</h3><p>Painting, usually after a screen has been in front of me too long.</p></div>
     </article>
-    <article data-slot="basketball">
-      <div class="shot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3.6 2.4 5.2 8.6 3.3 15M18.4 5.6c-3.6 2.4-5.2 8.6-3.3 15"/></svg></div>
-      <div class="txt"><h3>Basketball</h3><p>Six-plus years for my home university. Still the first thing I look for in a new city.</p></div>
+    <article data-slot="travel">
+<div class="shot"><img src="travel-paris.jpg" alt="On the Seine with the Eiffel Tower behind" loading="lazy"></div>
+      <div class="txt"><h3>Travelling</h3><p>New city, no fixed plan, and a very long walk. Paris, on the Seine, with the tower doing its thing behind me.</p></div>
     </article>
     <article data-slot="cooking">
 <div class="shot"><img src="food-shawarma.jpg" alt="Plate of shawarma chicken with yellow rice, cucumber salad and garlic sauce" loading="lazy"></div>
@@ -671,16 +696,14 @@ footer a.em:hover{border-color:var(--accent)}
 footer .row{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;margin-top:46px;font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--faint)}
 </style>
 <footer><div class="wrap reveal">
-  <h2 class="big">Working on something<br>that has to move?</h2>
   <p style="color:var(--dim);font-size:16px;max-width:520px;line-height:1.7;margin:0">Happy to talk robotics, computer vision or edge AI — research or industry.<br><a class="em" href="mailto:gopikiran.vadlapudi@gmail.com">gopikiran.vadlapudi@gmail.com</a></p>
-  <div class="row"><div>Enschede, Netherlands · open to 2027</div><div>Built in the browser — no images, every machine is live geometry</div></div>
 </div></footer>
 
 </div><!-- /shell -->
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="engine.js?v=88"></script>
-<script src="scenes.js?v=88"></script>
+<script src="engine.js?v=89"></script>
+<script src="scenes.js?v=89"></script>
 <script>
 /* Get in touch: a small menu rather than a bare mailto, so the phone numbers
    and the CV are one click away too. */
